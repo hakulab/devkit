@@ -28,16 +28,16 @@ def "test installs dotted stubs and skips directories" [] {
   }
 }
 
-def "test rejects malformed whitespace in test names" [] {
-  let file = ($env.TMPDIR | path join "whitespace.test.nu")
-  ^cp ($TEST_DIR | path join "fixtures/whitespace-names/whitespace.nu") $file
+def "test rejects invalid characters in test names" [] {
+  let file = ($env.TMPDIR | path join "invalid.test.nu")
+  ^cp ($TEST_DIR | path join "fixtures/invalid-names/invalid.nu") $file
 
   let result = (^nu-test $file | complete)
 
   assert equal $result.exit_code 1
   assert str contains $result.stderr $"FAIL ($file): \(load\)"
-  assert str contains $result.stderr "test  double:"
-  assert str contains $result.stderr "test trailing :"
+  assert str contains $result.stderr "test bad_underscore:"
+  assert str contains $result.stderr "test bad/slash:"
   assert str contains $result.stdout "0 passed, 2 failed"
 }
 
