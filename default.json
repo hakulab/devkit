@@ -58,8 +58,9 @@
       "automerge": true
     },
     {
+      "description": "Disable rust-toolchain updates by default so rust-toolchain.toml stays aligned with flake.lock's rust-overlay.",
       "matchManagers": ["rust-toolchain"],
-      "automerge": true
+      "enabled": false
     },
     {
       "matchManagers": ["npm"],
