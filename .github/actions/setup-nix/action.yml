@@ -24,7 +24,7 @@ runs:
     - name: Set up Cachix
       # Also covers the action's post step, which pushes the job's builds.
       continue-on-error: true
-      uses: cachix/cachix-action@v17
+      uses: cachix/cachix-action@v18
       with:
         name: hakula
         authToken: ${{ inputs.cachix_auth_token }}
