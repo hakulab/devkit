@@ -70,6 +70,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           cmd-format: nix develop -c {0}
+          key: ${{ hashFiles('flake.lock') }}
           save-if: >-
             ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
 
@@ -132,6 +133,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           cmd-format: nix develop .#msrv -c {0}
+          key: ${{ hashFiles('flake.lock') }}
           save-if: >-
             ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
 
