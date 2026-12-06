@@ -13,5 +13,6 @@
   };
   workers = import ./workers {
     inherit dk;
+    inherit (packages) workers;
   };
 }

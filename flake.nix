@@ -106,9 +106,14 @@
 
         nuScript =
           name: runtimeInputs:
-          nuWrapper.package {
-            inherit name runtimeInputs;
+          let
             script = "${scripts}/scripts/${name}.nu";
+          in
+          nuWrapper.package {
+            inherit name script runtimeInputs;
+            passthru.unwrapped = nuWrapper.package {
+              inherit name script;
+            };
           };
 
         preCommit = dk.preCommit {
