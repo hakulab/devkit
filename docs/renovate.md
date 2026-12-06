@@ -19,18 +19,17 @@ Extend the [shared preset](../default.json) in the consumer's `.github/renovate.
 
 ## Package grouping and automerge
 
-The preset groups dependency updates in [`default.json`](../default.json) and enables `automerge` where CI gates broken updates. The `Astro and Starlight` rule overrides the generic `npm` rules for `astro`, `astro-*`, `@astrojs/*`, `starlight-*`, and `@*/starlight*`.
+The preset groups dependency updates in [`default.json`](../default.json) and enables `automerge` where CI gates broken updates.
 
-| Scope               | Update types    | Group name                  | Automerge |
-| ------------------- | --------------- | --------------------------- | --------- |
-| `cargo`             | minor and patch | `Rust dependencies`         | Enabled   |
-| `cargo`             | major           | `Rust dependencies (major)` | Enabled   |
-| `npm`               | minor and patch | `Node dependencies`         | Enabled   |
-| `npm`               | major           | `Node dependencies (major)` | Enabled   |
-| Astro and Starlight | all             | `Astro and Starlight`       | Enabled   |
-| `nix`               | all             | `flake inputs`              | Enabled   |
-| `github-actions`    | all             | `GitHub Actions`            | Disabled  |
-| `hakulab/devkit`    | all             | `devkit`                    | Disabled  |
+| Scope            | Update types    | Group name                  | Automerge |
+| ---------------- | --------------- | --------------------------- | --------- |
+| `cargo`          | minor and patch | `Rust dependencies`         | Enabled   |
+| `cargo`          | major           | `Rust dependencies (major)` | Enabled   |
+| `npm`            | minor and patch | `Node dependencies`         | Enabled   |
+| `npm`            | major           | `Node dependencies (major)` | Enabled   |
+| `nix`            | all             | `flake inputs`              | Enabled   |
+| `github-actions` | all             | `GitHub Actions`            | Disabled  |
+| `hakulab/devkit` | all             | `devkit`                    | Disabled  |
 
 ## Refresh Nix dependency hashes
 
