@@ -1,6 +1,6 @@
 # Nix flake
 
-devkit needs nixpkgs 26.11 or later.
+devkit needs nixpkgs 26.05 or later.
 
 ```nix
 devkit = {

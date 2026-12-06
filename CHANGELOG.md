@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.10.2] - 2026-12-06
+
+### Changed
+
+- _(ci)_ `setup-nix` uses `cachix/cachix-action` v18, which installs a pinned Cachix CLI version (1.15.0 by default, or 1.11.1 on Intel Macs). ([#157](https://github.com/hakulab/devkit/pull/157))
+
+### Fixed
+
+- _(ci)_ The reusable `rust.yml` workflow includes `flake.lock` in the `Swatinem/rust-cache` key for both the `rust` and `msrv` jobs, so cached `target/` build-script binaries no longer fail on Linux due to stale `/nix/store` dynamic-linker paths after `nixpkgs` updates that leave `rust-toolchain.toml` unchanged. ([#160](https://github.com/hakulab/devkit/pull/160))
+
+[3.10.2]: https://github.com/hakulab/devkit/compare/v3.10.1...v3.10.2
+
 ## [3.10.1] - 2026-11-30
 
 ### Changed
