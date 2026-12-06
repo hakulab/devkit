@@ -48,14 +48,16 @@ When adding checks, keep both of these settings on the gate required by the [bra
 
 ## Configure reusable workflows
 
-| Job                                                  | What belongs here                                   | Caller configuration                                                               |
-| ---------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| [Nix](../.github/workflows/nix.yml)                  | Flake checks and shared hooks                       | Expose packages under `checks` and include `preCommit` in the default dev shell    |
-| [Python](../.github/workflows/python.yml)            | Python tests and coverage                           | Configure pytest in `pyproject.toml`                                               |
-| [Node](../.github/workflows/node.yml)                | Node tests and coverage                             | Define the package's `test` script                                                 |
-| [Rust](../.github/workflows/rust.yml)                | Cargo tests, coverage, and optional MSRV checks     | Set `msrv: true` for the `msrv` shell or `all_features: true` to test all features |
-| [Project job](#add-project-jobs)                     | Project builds, packaging, or native Windows checks | Use the project toolchain and upload artifacts a later job consumes                |
-| [CI Result](../.github/actions/ci-result/action.yml) | One required status for all check jobs              | Keep the job name `CI Result` and grant `actions: read`                            |
+| Job                                                   | What belongs here                                   | Caller configuration                                                                             |
+| ----------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [Nix](../.github/workflows/nix.yml)                   | Flake checks and shared hooks                       | Expose packages under `checks` and include `preCommit` in the default dev shell                  |
+| [Python](../.github/workflows/python.yml)             | Python tests and coverage                           | Configure pytest in `pyproject.toml`                                                             |
+| [Node](../.github/workflows/node.yml)                 | Node tests and coverage                             | Define the package's `test` script                                                               |
+| [Rust](../.github/workflows/rust.yml)                 | Cargo tests, coverage, and optional MSRV checks     | Set `msrv: true` for the `msrv` shell or `all_features: true` to test all features               |
+| [Docs](../.github/workflows/docs.yml)                 | Docs site checks, links, E2E, and Workers deploy    | Define docs scripts and grant `pull-requests: write` ([Docs site](docs-site.md))                 |
+| [Docs cleanup](../.github/workflows/docs-cleanup.yml) | Delete pull request previews on close               | Call on `pull_request_target: closed` ([Docs site](docs-site.md#clean-up-pull-request-previews)) |
+| [Project job](#add-project-jobs)                      | Project builds, packaging, or native Windows checks | Use the project toolchain and upload artifacts a later job consumes                              |
+| [CI Result](../.github/actions/ci-result/action.yml)  | One required status for all check jobs              | Keep the job name `CI Result` and grant `actions: read`                                          |
 
 ### Choose platforms
 

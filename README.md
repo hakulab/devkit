@@ -15,6 +15,7 @@ devkit provides shared development tools for Hakula's repositories.
 | [Nushell tooling](docs/nushell.md)     | Application and skill packaging         |
 | [Nushell test runner](docs/nu-test.md) | Tests and script checks                 |
 | [CI workflow and gate](docs/ci.md)     | CI checks and Workers deployment        |
+| [Docs site](docs/docs-site.md)         | Docs shell, checks, and deployment      |
 | [Releasing](docs/releasing.md)         | Release a consumer project              |
 | [Releasing devkit](RELEASING.md)       | Version policy and rollback             |
 | [Renovate preset](docs/renovate.md)    | Dependency updates and automerge        |
