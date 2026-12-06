@@ -9,6 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 
 - _(ci)_ `setup-nix` uses `cachix/cachix-action` v18, which installs a pinned Cachix CLI version (1.15.0 by default, or 1.11.1 on Intel Macs). ([#157](https://github.com/hakulab/devkit/pull/157))
+- _(flake)_ `devkit`'s default `nixpkgs` input tracks `nixos-26.11`. Downstream repositories using `inputs.nixpkgs.follows` are unaffected, and the minimum supported `nixpkgs` release remains `26.05`. ([#158](https://github.com/hakulab/devkit/pull/158))
 
 ### Fixed
 
