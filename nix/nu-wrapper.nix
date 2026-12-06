@@ -77,6 +77,7 @@ in
       libDirs ? [ ],
       flags ? { },
       makeWrapperArgs ? [ ],
+      passthru ? { },
       meta ? { },
     }:
     pkgs.runCommand name
@@ -84,6 +85,7 @@ in
         nativeBuildInputs = [
           pkgs.buildPackages.makeShellWrapper
         ];
+        inherit passthru;
         meta = {
           mainProgram = name;
         }

@@ -9,7 +9,6 @@
 | Nushell application builders, `dk.nushell`, or skill helpers | [Nushell tooling](docs/nushell.md)     |
 | `nu-test`, `nu-check`, or `nuTests`                          | [Nushell test runner](docs/nu-test.md) |
 | Nix or language CI, `ci-result`, or Workers deployment       | [CI workflow and gate](docs/ci.md)     |
-| `mkDocsShell`, `docs.yml`, or `docs-cleanup.yml`             | [Docs site](docs/docs-site.md)         |
 | An action, a reusable workflow, or `cliff.toml`              | [Releasing](docs/releasing.md)         |
 | A devkit release or versioning decision                      | [Releasing devkit](RELEASING.md)       |
 | The Renovate preset                                          | [Renovate preset](docs/renovate.md)    |

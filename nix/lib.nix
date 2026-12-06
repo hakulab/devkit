@@ -44,30 +44,6 @@ let
   };
 
   # ------------------------------------------------------------------------------------------------
-  # Docs shell
-  # ------------------------------------------------------------------------------------------------
-  mkDocsShell =
-    {
-      name ? "docs-website",
-      extraPackages ? [ ],
-    }:
-    pkgs.mkShell {
-      inherit name;
-      packages =
-        builtins.attrValues nodeToolchain
-        ++ [
-          pkgs.lychee
-          pkgs.playwright-driver.browsers
-        ]
-        ++ extraPackages;
-      env.PLAYWRIGHT_BROWSERS_PATH = "${pkgs.playwright-driver.browsers}";
-      # Export in shellHook so outer mkShell inputsFrom compositions inherit the path.
-      shellHook = ''
-        export PLAYWRIGHT_BROWSERS_PATH=${pkgs.lib.escapeShellArg pkgs.playwright-driver.browsers}
-      '';
-    };
-
-  # ------------------------------------------------------------------------------------------------
   # Nushell tools
   # ------------------------------------------------------------------------------------------------
   mkNuApplication = import ./mk-nu-application.nix { inherit pkgs nushell; };
@@ -112,7 +88,6 @@ in
   inherit
     dprint
     dprintConfig
-    mkDocsShell
     mkNuApplication
     nodeTool
     nodeToolchain
