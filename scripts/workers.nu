@@ -9,9 +9,15 @@ def --wrapped pnpm [...args: string] {
     error make {msg: "Set CLOUDFLARE_API_TOKEN on the Workers step"}
   }
 
+  let shell = if ($env.WORKER_DEV_SHELL? | is-not-empty) {
+    [$".#($env.WORKER_DEV_SHELL)"]
+  } else {
+    []
+  }
+
   hide-env GH_TOKEN
   (
-    ^nix develop -c
+    ^nix develop ...$shell -c
       pnpm
         --dir $env.WORKER_DIRECTORY
         ...$args

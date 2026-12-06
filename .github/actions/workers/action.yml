@@ -5,6 +5,9 @@ inputs:
   directory:
     description: Directory containing the Worker's package and Wrangler configuration
     default: '.'
+  dev-shell:
+    description: Flake dev shell attribute providing Node and pnpm
+    default: ''
   wrangler-environment:
     description: Wrangler environment for a branch deployment
     default: ''
@@ -32,6 +35,7 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
         WORKER_DIRECTORY: ${{ inputs.directory }}
+        WORKER_DEV_SHELL: ${{ inputs.dev-shell }}
         WRANGLER_ENVIRONMENT: ${{ inputs.wrangler-environment }}
         D1_DATABASE: ${{ inputs.d1-database }}
       run: |
