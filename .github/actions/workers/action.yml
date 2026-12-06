@@ -8,6 +8,9 @@ inputs:
   dev-shell:
     description: Flake dev shell attribute providing Node and pnpm
     default: ''
+  install:
+    description: Run a frozen pnpm install before invoking Wrangler
+    default: 'false'
   wrangler-environment:
     description: Wrangler environment for a branch deployment
     default: ''
@@ -36,6 +39,7 @@ runs:
         GH_TOKEN: ${{ github.token }}
         WORKER_DIRECTORY: ${{ inputs.directory }}
         WORKER_DEV_SHELL: ${{ inputs.dev-shell }}
+        WORKER_INSTALL: ${{ inputs.install }}
         WRANGLER_ENVIRONMENT: ${{ inputs.wrangler-environment }}
         D1_DATABASE: ${{ inputs.d1-database }}
       run: |
