@@ -4,6 +4,24 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.0.0] - 2026-12-06
+
+### Breaking changes
+
+- _(renovate)_ The shared Renovate preset groups major updates for Cargo and npm under `Rust dependencies (major)` and `Node dependencies (major)` with `automerge` enabled by default. Consumers that need manual review or Nix fetcher hash refreshes (such as `fetchPnpmDeps` with `--prod` or full-lockfile fetchers) must set `automerge: false` for the affected updates as documented in `docs/renovate.md`. ([#163](https://github.com/hakulab/devkit/pull/163))
+
+### Added
+
+- _(ci)_ The reusable `workers-preview.yml` workflow deploys per-PR Cloudflare Workers previews on trusted same-repository, non-Dependabot pull requests, supporting optional prebuilt artifact downloads and sticky pull request comments for preview and deployment URLs. The companion `workers-cleanup.yml` workflow removes those preview deployments on `pull_request_target: closed` from the trusted base checkout while sharing the `preview-<number>` concurrency group. ([#164](https://github.com/hakulab/devkit/pull/164))
+- _(ci)_ `workers-deploy.yml` accepts optional `directory`, `dev-shell`, `wrangler-environment`, `d1-database`, `artifact-name`, `artifact-path`, `sparse-checkout`, `submodules`, and `concurrency-group` inputs, adds an optional `CACHIX_AUTH_TOKEN` secret, and makes `CLOUDFLARE_ACCOUNT_ID` optional when Wrangler configures `account_id`. The workflow now checks out `github.sha` explicitly and delegates frozen pnpm installs to the `workers` action. ([#164](https://github.com/hakulab/devkit/pull/164))
+- _(ci)_ The `workers` action accepts optional `dev-shell` (flake dev shell attribute) and `install` (`'true'` runs `pnpm install --frozen-lockfile` before Wrangler) inputs, and batches install, remote D1 migration, and Wrangler commands into a single `nix develop --print-build-logs` invocation. ([#162](https://github.com/hakulab/devkit/pull/162), [#164](https://github.com/hakulab/devkit/pull/164))
+
+### Fixed
+
+- _(ci)_ Preview cleanup in the `workers` action preserves the failing command's exit code when pnpm or Wrangler fails without emitting a `command-failed` `code`, avoiding a Nushell missing-column error. ([#164](https://github.com/hakulab/devkit/pull/164))
+
+[4.0.0]: https://github.com/hakulab/devkit/compare/v3.10.2...v4.0.0
+
 ## [3.10.2] - 2026-12-06
 
 ### Changed
