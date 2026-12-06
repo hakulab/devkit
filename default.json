@@ -81,12 +81,6 @@
       "automerge": true
     },
     {
-      "matchManagers": ["npm"],
-      "matchPackageNames": ["astro", "astro-*", "@astrojs/*", "starlight-*", "@*/starlight*"],
-      "groupName": "Astro and Starlight",
-      "automerge": true
-    },
-    {
       "description": "Hold TypeScript below v7 until typescript-eslint supports it.",
       "matchDatasources": ["npm"],
       "matchPackageNames": ["typescript"],
