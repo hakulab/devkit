@@ -58,6 +58,12 @@
       "automerge": true
     },
     {
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "Rust dependencies (major)",
+      "automerge": true
+    },
+    {
       "description": "Disable rust-toolchain updates by default so rust-toolchain.toml stays aligned with flake.lock's rust-overlay.",
       "matchManagers": ["rust-toolchain"],
       "enabled": false
@@ -70,17 +76,15 @@
     },
     {
       "matchManagers": ["npm"],
-      "matchPackageNames": ["astro", "@astrojs/*", "starlight-*"],
-      "matchUpdateTypes": ["minor"],
-      "groupName": "Astro and Starlight",
-      "automerge": false
+      "matchUpdateTypes": ["major"],
+      "groupName": "Node dependencies (major)",
+      "automerge": true
     },
     {
       "matchManagers": ["npm"],
-      "matchPackageNames": ["astro", "@astrojs/*", "starlight-*"],
-      "matchUpdateTypes": ["major"],
-      "groupName": "Astro and Starlight (major)",
-      "automerge": false
+      "matchPackageNames": ["astro", "astro-*", "@astrojs/*", "starlight-*", "@*/starlight*"],
+      "groupName": "Astro and Starlight",
+      "automerge": true
     },
     {
       "description": "Hold TypeScript below v7 until typescript-eslint supports it.",
