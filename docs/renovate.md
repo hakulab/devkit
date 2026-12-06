@@ -17,9 +17,24 @@ Extend the [shared preset](../default.json) in the consumer's `.github/renovate.
 | `github>hakulab/devkit#v3.0.0` | When the consumer changes the pin             |
 | `github>hakulab/devkit`        | On the next run after a default-branch change |
 
+## Package grouping and automerge
+
+The preset groups dependency updates in [`default.json`](../default.json) and enables `automerge` where CI gates broken updates. The `Astro and Starlight` rule overrides the generic `npm` rules for `astro`, `astro-*`, `@astrojs/*`, `starlight-*`, and `@*/starlight*`.
+
+| Scope               | Update types    | Group name                  | Automerge |
+| ------------------- | --------------- | --------------------------- | --------- |
+| `cargo`             | minor and patch | `Rust dependencies`         | Enabled   |
+| `cargo`             | major           | `Rust dependencies (major)` | Enabled   |
+| `npm`               | minor and patch | `Node dependencies`         | Enabled   |
+| `npm`               | major           | `Node dependencies (major)` | Enabled   |
+| Astro and Starlight | all             | `Astro and Starlight`       | Enabled   |
+| `nix`               | all             | `flake inputs`              | Enabled   |
+| `github-actions`    | all             | `GitHub Actions`            | Disabled  |
+| `hakulab/devkit`    | all             | `devkit`                    | Disabled  |
+
 ## Refresh Nix dependency hashes
 
-When an update changes the locked dependencies, refresh the corresponding fixed-output hashes. If the package uses `fetchPnpmDeps` with `--prod`, disable automerge for its runtime dependencies in the consumer's `.github/renovate.json` so you can refresh the hash before merging, and group runtime minor and patch updates separately so `devDependencies` still automerge through the shared preset's `Node dependencies` rule.
+When an update changes the locked dependencies, refresh the corresponding fixed-output hashes. If the package uses `fetchPnpmDeps` with `--prod`, disable automerge for its runtime dependencies in the consumer's `.github/renovate.json` so you can refresh the hash before merging, and group runtime updates separately so `devDependencies` still automerge through the shared preset's `Node dependencies` and `Node dependencies (major)` rules.
 
 ```json
 {
@@ -30,6 +45,12 @@ When an update changes the locked dependencies, refresh the corresponding fixed-
       "matchDepTypes": ["dependencies", "pnpm-workspace.overrides"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "Node runtime dependencies"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchDepTypes": ["dependencies", "pnpm-workspace.overrides"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "Node runtime dependencies (major)"
     },
     {
       "matchManagers": ["npm"],

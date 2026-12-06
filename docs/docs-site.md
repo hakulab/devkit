@@ -123,10 +123,4 @@ jobs:
 
 ## Renovate updates for Astro and Starlight
 
-Extending the [shared Renovate preset](renovate.md#use-the-preset) (`github>hakulab/devkit#v3`, defined in [`default.json`](../default.json)) groups Astro (`astro`, `@astrojs/*`) and Starlight (`starlight-*`) updates by update type.
-
-| Update type | Group name                    | Automerge |
-| ----------- | ----------------------------- | --------- |
-| Patch       | `Node dependencies`           | Enabled   |
-| Minor       | `Astro and Starlight`         | Disabled  |
-| Major       | `Astro and Starlight (major)` | Disabled  |
+Extending the [shared Renovate preset](renovate.md#use-the-preset) (`github>hakulab/devkit#v3`, defined in [`default.json`](../default.json)) groups all `npm` update types for Astro (`astro`, `astro-*`, `@astrojs/*`) and Starlight (`starlight-*`, `@*/starlight*`) into `Astro and Starlight` with `automerge` enabled, relying on CI to block broken updates.
