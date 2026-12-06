@@ -4,7 +4,9 @@
 # Cloudflare Workers
 # ==================================================================================================
 
-def --wrapped pnpm [...args: string] {
+use std-rfc/str
+
+def run-pnpm [commands: list<list<string>>] {
   if ($env.CLOUDFLARE_API_TOKEN? | is-empty) {
     error make {msg: "Set CLOUDFLARE_API_TOKEN on the Workers step"}
   }
@@ -14,29 +16,59 @@ def --wrapped pnpm [...args: string] {
   } else {
     []
   }
+  let steps = if ($env.WORKER_INSTALL? | default "") == "true" {
+    [["install" "--frozen-lockfile"] ...$commands]
+  } else {
+    $commands
+  }
 
   hide-env GH_TOKEN
-  (
-    ^nix develop ...$shell -c
-      pnpm
-        --dir $env.WORKER_DIRECTORY
-        ...$args
-  )
+
+  if ($steps | length) == 1 {
+    (
+      ^nix develop ...$shell
+        --print-build-logs
+        -c pnpm
+          --dir $env.WORKER_DIRECTORY
+          ...$steps.0
+    )
+  } else {
+    let runner = (
+      "
+      let steps = $env.WORKER_PNPM_STEPS | from json
+      hide-env WORKER_PNPM_STEPS
+      for step in $steps {
+        ^pnpm --dir $env.WORKER_DIRECTORY ...$step
+      }
+      "
+      | str dedent
+    )
+
+    with-env {WORKER_PNPM_STEPS: ($steps | to json --raw)} {
+      (
+        ^nix develop ...$shell
+          --print-build-logs
+          -c $nu.current-exe
+            --no-config-file
+            --commands $runner
+      )
+    }
+  }
 }
 
 def deploy [] {
   # An explicit empty environment selects the top-level config even with CLOUDFLARE_ENV set.
   let environment = $"--env=($env.WRANGLER_ENVIRONMENT)"
-
-  if $env.D1_DATABASE != "" {
-    (
-      pnpm exec wrangler d1 migrations apply $env.D1_DATABASE
-        --remote
-        $environment
-    )
+  let migrations = if $env.D1_DATABASE != "" {
+    [["exec" "wrangler" "d1" "migrations" "apply" $env.D1_DATABASE "--remote" $environment]]
+  } else {
+    []
   }
 
-  pnpm run deploy $environment
+  run-pnpm [
+    ...$migrations
+    ["run" "deploy" $environment]
+  ]
 }
 
 def preview [number: int, sha: string, cleanup: bool] {
@@ -46,9 +78,7 @@ def preview [number: int, sha: string, cleanup: bool] {
 
   if $cleanup {
     let result = (
-      pnpm exec wrangler preview delete
-        --name $name
-        --skip-confirmation
+      run-pnpm [["exec" "wrangler" "preview" "delete" "--name" $name "--skip-confirmation"]]
       | complete
     )
     print --no-newline $result.stdout
@@ -62,7 +92,7 @@ def preview [number: int, sha: string, cleanup: bool] {
         | where type == "command-failed"
       )
 
-      if ($failures | get code) != [10025] {
+      if ($failures | get -o code) != [10025] {
         exit $result.exit_code
       }
     }
@@ -71,11 +101,7 @@ def preview [number: int, sha: string, cleanup: bool] {
     return {}
   }
 
-  (
-    pnpm exec wrangler preview
-      --name $name
-      --message $"PR #($number) @ ($sha)"
-  )
+  run-pnpm [["exec" "wrangler" "preview" "--name" $name "--message" $"PR #($number) @ ($sha)"]]
 
   let record = (
     open --raw $output
@@ -100,7 +126,7 @@ def preview [number: int, sha: string, cleanup: bool] {
   }
 }
 
-# Run after checkout, dependency install, and any artifact download.
+# Run after checkout and any artifact download.
 def main [] {
   if (^git rev-parse HEAD | str trim) != $env.GITHUB_SHA {
     error make {msg: "Check out the event commit before running the Workers action"}

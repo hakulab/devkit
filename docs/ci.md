@@ -48,16 +48,17 @@ When adding checks, keep both of these settings on the gate required by the [bra
 
 ## Configure reusable workflows
 
-| Job                                                   | What belongs here                                   | Caller configuration                                                                             |
-| ----------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [Nix](../.github/workflows/nix.yml)                   | Flake checks and shared hooks                       | Expose packages under `checks` and include `preCommit` in the default dev shell                  |
-| [Python](../.github/workflows/python.yml)             | Python tests and coverage                           | Configure pytest in `pyproject.toml`                                                             |
-| [Node](../.github/workflows/node.yml)                 | Node tests and coverage                             | Define the package's `test` script                                                               |
-| [Rust](../.github/workflows/rust.yml)                 | Cargo tests, coverage, and optional MSRV checks     | Set `msrv: true` for the `msrv` shell or `all_features: true` to test all features               |
-| [Docs](../.github/workflows/docs.yml)                 | Docs site checks, links, E2E, and Workers deploy    | Define docs scripts and grant `pull-requests: write` ([Docs site](docs-site.md))                 |
-| [Docs cleanup](../.github/workflows/docs-cleanup.yml) | Delete pull request previews on close               | Call on `pull_request_target: closed` ([Docs site](docs-site.md#clean-up-pull-request-previews)) |
-| [Project job](#add-project-jobs)                      | Project builds, packaging, or native Windows checks | Use the project toolchain and upload artifacts a later job consumes                              |
-| [CI Result](../.github/actions/ci-result/action.yml)  | One required status for all check jobs              | Keep the job name `CI Result` and grant `actions: read`                                          |
+| Job                                                         | What belongs here                                   | Caller configuration                                                                                                      |
+| ----------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [Nix](../.github/workflows/nix.yml)                         | Flake checks and shared hooks                       | Expose packages under `checks` and include `preCommit` in the default dev shell                                           |
+| [Python](../.github/workflows/python.yml)                   | Python tests and coverage                           | Configure pytest in `pyproject.toml`                                                                                      |
+| [Node](../.github/workflows/node.yml)                       | Node tests and coverage                             | Define the package's `test` script                                                                                        |
+| [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, and optional MSRV checks     | Set `msrv: true` for the `msrv` shell or `all_features: true` to test all features                                        |
+| [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment        | Define `deploy` and pass `CLOUDFLARE_API_TOKEN` ([Workers](#deploy-a-cloudflare-worker))                                  |
+| [Workers preview](../.github/workflows/workers-preview.yml) | Pull request Workers preview deployment and comment | Grant `pull-requests: write` and pass `CLOUDFLARE_API_TOKEN` ([Previews](#deploy-and-clean-up-pull-request-previews))     |
+| [Workers cleanup](../.github/workflows/workers-cleanup.yml) | Delete pull request Workers previews on close       | Call on `pull_request_target: closed` with `pull-requests: read` ([Previews](#deploy-and-clean-up-pull-request-previews)) |
+| [Project job](#add-project-jobs)                            | Project builds, packaging, or native Windows checks | Use the project toolchain and upload artifacts a later job consumes                                                       |
+| [CI Result](../.github/actions/ci-result/action.yml)        | One required status for all check jobs              | Keep the job name `CI Result` and grant `actions: read`                                                                   |
 
 ### Choose platforms
 
@@ -223,7 +224,7 @@ codecov:
 
 ## Deploy a Cloudflare Worker
 
-A root Worker with a `deploy` package script can call [`workers-deploy.yml`](../.github/workflows/workers-deploy.yml) on a default-branch push or manual dispatch. Keep Worker-specific Wrangler flags in that script.
+A Worker with a `deploy` package script can call [`workers-deploy.yml`](../.github/workflows/workers-deploy.yml) on a default-branch push or manual dispatch. Keep Worker-specific Wrangler flags in that script, pass `CLOUDFLARE_API_TOKEN`, and pass `CLOUDFLARE_ACCOUNT_ID` when Wrangler's configuration omits `account_id`.
 
 ```yaml
 deploy:
@@ -235,10 +236,12 @@ deploy:
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 ```
 
+See [`workers-deploy.yml`](../.github/workflows/workers-deploy.yml) for optional inputs such as a non-root `directory`, `dev-shell`, `artifact-name`, `wrangler-environment`, `d1-database`, and `concurrency-group`.
+
 For a project with its own build or deployment policy, prepare the job before calling the [`workers` action](../.github/actions/workers/action.yml).
 
 1. Check out `${{ github.sha }}` and set up Nix, which the action uses to supply its own Nushell.
-2. Run `nix develop -c pnpm install --frozen-lockfile` from the repository root, then download the artifact built for that commit if the job deploys one.
+2. Pass `install: 'true'` to the action or run `nix develop -c pnpm install --frozen-lockfile` beforehand, and download the artifact built for that commit if the job deploys one.
 3. Set `CLOUDFLARE_API_TOKEN` on the Workers step, plus `CLOUDFLARE_ACCOUNT_ID` if Wrangler's configuration omits it.
 
 ```yaml
@@ -256,23 +259,47 @@ Restrict branch jobs to the branches allowed to deploy and use one concurrency g
 
 ### Deploy and clean up pull request previews
 
-Use separate jobs for the two events.
-
-- **Preview** runs on `pull_request` and may consume that run's artifact. Because a build may finish after the PR closes or advances, the action checks the live PR state and head SHA inside the queue.
-- **Cleanup** runs on `pull_request_target: closed`, which the repository's Actions policy must allow. It checks that the PR is still closed so a reopened PR keeps its preview. Use only the trusted event checkout and its lockfile, and never run code or consume artifacts from the PR.
-
-Apply the same trust check and per-PR queue to both jobs, and disable workflow-level cancellation so a running deployment or cleanup can finish.
+Call [`workers-preview.yml`](../.github/workflows/workers-preview.yml) from a `pull_request` workflow to deploy a preview and maintain a sticky PR comment, passing `CLOUDFLARE_API_TOKEN` and optionally `CLOUDFLARE_ACCOUNT_ID`.
 
 ```yaml
-if: >-
-  github.event.pull_request.head.repo.full_name == github.repository &&
-  github.event.pull_request.user.login != 'dependabot[bot]'
+preview:
+  permissions:
+    contents: read
+    pull-requests: write
+  uses: hakulab/devkit/.github/workflows/workers-preview.yml@v3
+  secrets:
+    CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+```
+
+Call [`workers-cleanup.yml`](../.github/workflows/workers-cleanup.yml) from a separate workflow on `pull_request_target: closed` to delete the preview when the pull request closes.
+
+```yaml
+# .github/workflows/workers-cleanup.yml
+name: Workers Preview Cleanup
+
+on:
+  pull_request_target:
+    types: [closed]
+
 permissions:
   contents: read
   pull-requests: read
-concurrency:
-  group: preview-${{ github.event.pull_request.number }}
-  queue: max
+
+jobs:
+  cleanup:
+    uses: hakulab/devkit/.github/workflows/workers-cleanup.yml@v3
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 ```
 
-Use the `preview-url` and `deployment-url` outputs for PR links. Grant the corresponding write permissions and gate comments and GitHub deployment updates on `applied == 'true'`, since GitHub can record a successful environment job even when it skipped the Cloudflare operation.
+The preview and cleanup workflows require these caller settings.
+
+- Omit workflow-level `cancel-in-progress: true` so a running preview deployment or cleanup can finish.
+- Grant `pull-requests: write` on the calling workflow or job for `workers-preview.yml` even when `comment: false`, because GitHub validates reusable workflow job permissions statically.
+- Allow `pull_request_target` in the repository's Actions policy for `workers-cleanup.yml`, which runs only against the trusted base checkout and lockfile.
+
+See [`workers-preview.yml`](../.github/workflows/workers-preview.yml), [`workers-cleanup.yml`](../.github/workflows/workers-cleanup.yml), and the [`workers` action](../.github/actions/workers/action.yml) for inputs, outputs (`preview-url`, `deployment-url`, `applied`), and custom job setup.
+
+When calling the `workers` action directly for previews or cleanup, restrict both jobs to same-repo, non-Dependabot pull requests with a shared per-PR `queue: max` concurrency group, and use only the trusted checkout and lockfile during cleanup. Gate comments and GitHub deployment updates on `applied == 'true'`, since GitHub can record a successful environment job even when it skipped the Cloudflare operation.

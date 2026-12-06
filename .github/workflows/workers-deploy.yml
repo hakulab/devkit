@@ -2,13 +2,53 @@ name: Deploy Cloudflare Worker
 
 on:
   workflow_call:
+    inputs:
+      directory:
+        description: Directory containing the Worker's package and Wrangler configuration
+        type: string
+        default: '.'
+      dev-shell:
+        description: Flake dev shell attribute providing Node and pnpm
+        type: string
+        default: ''
+      wrangler-environment:
+        description: Wrangler environment for a branch deployment
+        type: string
+        default: ''
+      d1-database:
+        description: D1 database name or binding to migrate remotely before deployment
+        type: string
+        default: ''
+      artifact-name:
+        description: Build artifact name to download before deploying
+        type: string
+        default: ''
+      artifact-path:
+        description: Destination path for the downloaded artifact (defaults to <directory>/dist)
+        type: string
+        default: ''
+      sparse-checkout:
+        description: Non-cone sparse-checkout patterns passed to actions/checkout
+        type: string
+        default: ''
+      submodules:
+        description: Check out submodules
+        type: boolean
+        default: false
+      concurrency-group:
+        description: Concurrency group name for serializing deployments
+        type: string
+        default: 'workers-production'
     secrets:
       CLOUDFLARE_API_TOKEN:
-        description: Cloudflare API token for the production Worker
+        description: Cloudflare API token for the Worker deployment
         required: true
       CLOUDFLARE_ACCOUNT_ID:
-        description: Cloudflare account that owns the Worker
-        required: true
+        description: Cloudflare account that owns the Worker if Wrangler omits account_id
+        required: false
+      CACHIX_AUTH_TOKEN:
+        description: Upload token for the `hakula` Cachix cache
+        required: false
 
 permissions:
   contents: read
@@ -21,23 +61,39 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
-      group: workers-production
+      group: ${{ inputs.concurrency-group }}
       queue: max
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.sha }}
           persist-credentials: false
+          sparse-checkout: ${{ inputs.sparse-checkout }}
+          sparse-checkout-cone-mode: ${{ inputs.sparse-checkout == '' }}
+          submodules: ${{ inputs.submodules }}
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
+        with:
+          cachix_auth_token: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
-      - name: Install dependencies
-        run: nix develop -c pnpm install --frozen-lockfile
+      - name: Download artifact
+        if: ${{ inputs.artifact-name != '' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ inputs.artifact-path || format('{0}/dist', inputs.directory) }}
 
       - name: Deploy
         uses: $/.github/actions/workers
+        with:
+          directory: ${{ inputs.directory }}
+          dev-shell: ${{ inputs.dev-shell }}
+          install: 'true'
+          wrangler-environment: ${{ inputs.wrangler-environment }}
+          d1-database: ${{ inputs.d1-database }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

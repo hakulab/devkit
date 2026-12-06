@@ -1,0 +1,135 @@
+name: Deploy Workers Preview
+
+on:
+  workflow_call:
+    inputs:
+      directory:
+        description: Directory containing the Worker's package and Wrangler configuration
+        type: string
+        default: '.'
+      dev-shell:
+        description: Flake dev shell attribute providing Node and pnpm
+        type: string
+        default: ''
+      artifact-name:
+        description: Build artifact name to download before deploying
+        type: string
+        default: ''
+      artifact-path:
+        description: Destination path for the downloaded artifact (defaults to <directory>/dist)
+        type: string
+        default: ''
+      comment:
+        description: Comment the preview and deployment URLs on the pull request
+        type: boolean
+        default: true
+      comment-marker:
+        description: HTML comment marker used to find and update the preview comment
+        type: string
+        default: '<!-- workers-preview -->'
+      sparse-checkout:
+        description: Non-cone sparse-checkout patterns passed to actions/checkout
+        type: string
+        default: ''
+      submodules:
+        description: Check out submodules
+        type: boolean
+        default: false
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        description: Cloudflare API token for preview deployments
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        description: Cloudflare account that owns the Worker if Wrangler omits account_id
+        required: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  preview:
+    name: Deploy Preview
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: preview-${{ github.event.pull_request.number }}
+      queue: max
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout: ${{ inputs.sparse-checkout }}
+          sparse-checkout-cone-mode: ${{ inputs.sparse-checkout == '' }}
+          submodules: ${{ inputs.submodules }}
+
+      - name: Set up Nix
+        uses: $/.github/actions/setup-nix
+
+      - name: Download artifact
+        if: ${{ inputs.artifact-name != '' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ inputs.artifact-path || format('{0}/dist', inputs.directory) }}
+
+      - name: Deploy preview
+        id: workers
+        uses: $/.github/actions/workers
+        with:
+          directory: ${{ inputs.directory }}
+          dev-shell: ${{ inputs.dev-shell }}
+          install: 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Comment preview URL
+        if: ${{ inputs.comment && steps.workers.outputs.applied == 'true' }}
+        uses: actions/github-script@v9
+        env:
+          COMMENT_MARKER: ${{ inputs.comment-marker }}
+          PREVIEW_URL: ${{ steps.workers.outputs.preview-url }}
+          DEPLOYMENT_URL: ${{ steps.workers.outputs.deployment-url }}
+        with:
+          script: |
+            const marker = process.env.COMMENT_MARKER;
+            const body = [
+              marker,
+              `Preview: ${process.env.PREVIEW_URL}`,
+              `Deployment: ${process.env.DEPLOYMENT_URL}`,
+            ].join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (comment) =>
+                comment.user?.login === 'github-actions[bot]' && comment.body?.includes(marker),
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
