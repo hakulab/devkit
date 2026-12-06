@@ -1,9 +1,17 @@
+# ==================================================================================================
+# Workers Tests
+# ==================================================================================================
+
 use std/assert
 
 const SCRIPT = path self "../../../scripts/workers.nu"
 const REPO = "example/site"
 const SHA = "0123456789abcdef0123456789abcdef01234567"
 const OTHER_SHA = "fedcba9876543210fedcba9876543210fedcba98"
+
+# --------------------------------------------------------------------------------------------------
+# Helpers
+# --------------------------------------------------------------------------------------------------
 
 def pr-event [
   --action: string = "synchronize"
@@ -38,7 +46,7 @@ def run-workers [
   --event: any = null
   --directory: string = "."
   --dev-shell: string = ""
-  --install: string = "false"
+  --install
   --wrangler-environment: string = ""
   --d1-database: string = ""
   --cloudflare-api-token: string = "cf_test_token"
@@ -78,7 +86,7 @@ def run-workers [
       CLOUDFLARE_API_TOKEN: $cloudflare_api_token
       WORKER_DIRECTORY: $directory
       WORKER_DEV_SHELL: $dev_shell
-      WORKER_INSTALL: $install
+      WORKER_INSTALL: (if $install { "true" } else { "false" })
       WRANGLER_ENVIRONMENT: $wrangler_environment
       D1_DATABASE: $d1_database
       GITHUB_EVENT_NAME: $event_name
@@ -111,9 +119,9 @@ def run-workers [
   }
 }
 
-# ==================================================================================================
+# --------------------------------------------------------------------------------------------------
 # Branch deploy
-# ==================================================================================================
+# --------------------------------------------------------------------------------------------------
 
 def "test deploys branch directly without install" [] {
   let gh = {"repos/example/site/git/ref/heads/main": {object: {sha: $SHA}}}
@@ -162,7 +170,7 @@ def "test deploys branch with install, migrations, and dev shell" [] {
     run-workers
       --directory "apps/worker"
       --dev-shell "web"
-      --install "true"
+      --install
       --d1-database "app-db"
       --gh-responses $gh
   )
@@ -228,7 +236,7 @@ def "test skips branch deploy when head moved" [] {
 
   let out = (
     run-workers
-      --install "true"
+      --install
       --gh-responses $gh
   )
   assert equal $out.result.exit_code 0 $out.result.stderr
@@ -249,9 +257,9 @@ def "test skips branch deploy when head moved" [] {
   assert equal $out.outputs []
 }
 
-# ==================================================================================================
+# --------------------------------------------------------------------------------------------------
 # Pull request preview
-# ==================================================================================================
+# --------------------------------------------------------------------------------------------------
 
 def "test deploys pull request preview with install" [] {
   let event = (pr-event)
@@ -278,7 +286,7 @@ def "test deploys pull request preview with install" [] {
       --event-name "pull_request"
       --event $event
       --directory "docs"
-      --install "true"
+      --install
       --gh-responses $gh
       --pnpm-responses $pnpm
   )
@@ -420,7 +428,7 @@ def "test skips ineligible or stale pull request previews" [] {
         --case-dir $case.name
         --event-name "pull_request"
         --event $case.event
-        --install "true"
+        --install
         --gh-responses $case.gh
     )
 
@@ -430,9 +438,9 @@ def "test skips ineligible or stale pull request previews" [] {
   }
 }
 
-# ==================================================================================================
+# --------------------------------------------------------------------------------------------------
 # Pull request preview cleanup
-# ==================================================================================================
+# --------------------------------------------------------------------------------------------------
 
 def "test deletes pull request preview with install" [] {
   let event = (pr-event --action "closed")
@@ -442,7 +450,7 @@ def "test deletes pull request preview with install" [] {
     run-workers
       --event-name "pull_request_target"
       --event $event
-      --install "true"
+      --install
       --gh-responses $gh
   )
   assert equal $out.result.exit_code 0 $out.result.stderr
@@ -565,7 +573,7 @@ def "test fails cleanup when pnpm install fails" [] {
     run-workers
       --event-name "pull_request_target"
       --event $event
-      --install "true"
+      --install
       --gh-responses $gh
       --pnpm-responses $pnpm
   )
@@ -608,7 +616,7 @@ def "test skips cleanup when pull request reopened" [] {
     run-workers
       --event-name "pull_request_target"
       --event $event
-      --install "true"
+      --install
       --gh-responses $gh
   )
   assert equal $out.result.exit_code 0 $out.result.stderr
@@ -627,9 +635,9 @@ def "test skips cleanup when pull request reopened" [] {
   assert equal $out.outputs []
 }
 
-# ==================================================================================================
+# --------------------------------------------------------------------------------------------------
 # Guards
-# ==================================================================================================
+# --------------------------------------------------------------------------------------------------
 
 def "test fails without Cloudflare API token before nix develop" [] {
   let gh = {"repos/example/site/git/ref/heads/main": {object: {sha: $SHA}}}
