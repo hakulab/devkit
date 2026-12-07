@@ -448,7 +448,7 @@ def "test deletes pull request preview with install" [] {
 
   let out = (
     run-workers
-      --event-name "pull_request_target"
+      --event-name "pull_request"
       --event $event
       --install
       --gh-responses $gh
@@ -519,7 +519,7 @@ def "test treats wrangler 10025 cleanup error as applied" [] {
 
   let out = (
     run-workers
-      --event-name "pull_request_target"
+      --event-name "pull_request"
       --event $event
       --gh-responses $gh
       --pnpm-responses $pnpm
@@ -548,7 +548,7 @@ def "test fails cleanup on non-10025 wrangler error" [] {
 
   let out = (
     run-workers
-      --event-name "pull_request_target"
+      --event-name "pull_request"
       --event $event
       --gh-responses $gh
       --pnpm-responses $pnpm
@@ -571,7 +571,7 @@ def "test fails cleanup when pnpm install fails" [] {
 
   let out = (
     run-workers
-      --event-name "pull_request_target"
+      --event-name "pull_request"
       --event $event
       --install
       --gh-responses $gh
@@ -614,7 +614,7 @@ def "test skips cleanup when pull request reopened" [] {
 
   let out = (
     run-workers
-      --event-name "pull_request_target"
+      --event-name "pull_request"
       --event $event
       --install
       --gh-responses $gh

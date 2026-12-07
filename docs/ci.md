@@ -48,17 +48,17 @@ When adding checks, keep both of these settings on the gate required by the [bra
 
 ## Configure reusable workflows
 
-| Job                                                         | What belongs here                                   | Caller configuration                                                                                                      |
-| ----------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [Nix](../.github/workflows/nix.yml)                         | Flake checks and shared hooks                       | Expose packages under `checks` and include `preCommit` in the default dev shell                                           |
-| [Python](../.github/workflows/python.yml)                   | Python tests and coverage                           | Configure pytest in `pyproject.toml`                                                                                      |
-| [Node](../.github/workflows/node.yml)                       | Node tests and coverage                             | Define the package's `test` script                                                                                        |
-| [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, and optional MSRV checks     | Set `msrv: true` for the `msrv` shell or `all_features: true` to test all features                                        |
-| [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment        | Define `deploy` and pass `CLOUDFLARE_API_TOKEN` ([Workers](#deploy-a-cloudflare-worker))                                  |
-| [Workers preview](../.github/workflows/workers-preview.yml) | Pull request Workers preview deployment and comment | Grant `pull-requests: write` and pass `CLOUDFLARE_API_TOKEN` ([Previews](#deploy-and-clean-up-pull-request-previews))     |
-| [Workers cleanup](../.github/workflows/workers-cleanup.yml) | Delete pull request Workers previews on close       | Call on `pull_request_target: closed` with `pull-requests: read` ([Previews](#deploy-and-clean-up-pull-request-previews)) |
-| [Project job](#add-project-jobs)                            | Project builds, packaging, or native Windows checks | Use the project toolchain and upload artifacts a later job consumes                                                       |
-| [CI Result](../.github/actions/ci-result/action.yml)        | One required status for all check jobs              | Keep the job name `CI Result` and grant `actions: read`                                                                   |
+| Job                                                         | What belongs here                                   | Caller configuration                                                                                                  |
+| ----------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [Nix](../.github/workflows/nix.yml)                         | Flake checks and shared hooks                       | Expose packages under `checks` and include `preCommit` in the default dev shell                                       |
+| [Python](../.github/workflows/python.yml)                   | Python tests and coverage                           | Configure pytest in `pyproject.toml`                                                                                  |
+| [Node](../.github/workflows/node.yml)                       | Node tests and coverage                             | Define the package's `test` script                                                                                    |
+| [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, and optional MSRV checks     | Set `msrv: true` for the `msrv` shell or `all_features: true` to test all features                                    |
+| [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment        | Define `deploy` and pass `CLOUDFLARE_API_TOKEN` ([Workers](#deploy-a-cloudflare-worker))                              |
+| [Workers preview](../.github/workflows/workers-preview.yml) | Pull request Workers preview deployment and comment | Grant `pull-requests: write` and pass `CLOUDFLARE_API_TOKEN` ([Previews](#deploy-and-clean-up-pull-request-previews)) |
+| [Workers cleanup](../.github/workflows/workers-cleanup.yml) | Delete pull request Workers previews on close       | Call on `pull_request: closed` with `pull-requests: read` ([Previews](#deploy-and-clean-up-pull-request-previews))    |
+| [Project job](#add-project-jobs)                            | Project builds, packaging, or native Windows checks | Use the project toolchain and upload artifacts a later job consumes                                                   |
+| [CI Result](../.github/actions/ci-result/action.yml)        | One required status for all check jobs              | Keep the job name `CI Result` and grant `actions: read`                                                               |
 
 ### Choose platforms
 
@@ -272,14 +272,14 @@ preview:
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 ```
 
-Call [`workers-cleanup.yml`](../.github/workflows/workers-cleanup.yml) from a separate workflow on `pull_request_target: closed` to delete the preview when the pull request closes.
+Call [`workers-cleanup.yml`](../.github/workflows/workers-cleanup.yml) from a separate workflow on `pull_request: closed` to delete the preview when the pull request closes.
 
 ```yaml
 # .github/workflows/workers-cleanup.yml
 name: Workers Preview Cleanup
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:
@@ -298,8 +298,9 @@ The preview and cleanup workflows require these caller settings.
 
 - Omit workflow-level `cancel-in-progress: true` so a running preview deployment or cleanup can finish.
 - Grant `pull-requests: write` on the calling workflow or job for `workers-preview.yml` even when `comment: false`, because GitHub validates reusable workflow job permissions statically.
-- Allow `pull_request_target` in the repository's Actions policy for `workers-cleanup.yml`, which runs only against the trusted base checkout and lockfile.
+
+GitHub Actions does not trigger `pull_request: closed` when a pull request closes with merge conflicts, so orphaned previews must be removed manually with `wrangler preview delete --name pr-<number>`. On unmerged closures, the workflow checks out the pull request merge commit rather than the base branch.
 
 See [`workers-preview.yml`](../.github/workflows/workers-preview.yml), [`workers-cleanup.yml`](../.github/workflows/workers-cleanup.yml), and the [`workers` action](../.github/actions/workers/action.yml) for inputs, outputs (`preview-url`, `deployment-url`, `applied`), and custom job setup.
 
-When calling the `workers` action directly for previews or cleanup, restrict both jobs to same-repo, non-Dependabot pull requests with a shared per-PR `queue: max` concurrency group, and use only the trusted checkout and lockfile during cleanup. Gate comments and GitHub deployment updates on `applied == 'true'`, since GitHub can record a successful environment job even when it skipped the Cloudflare operation.
+When calling the `workers` action directly for previews or cleanup, restrict both jobs to same-repo, non-Dependabot pull requests with a shared per-PR `queue: max` concurrency group. Gate comments and GitHub deployment updates on `applied == 'true'`, since GitHub can record a successful environment job even when it skipped the Cloudflare operation.
