@@ -100,7 +100,12 @@ jobs:
           DEPLOYMENT_URL: ${{ steps.workers.outputs.deployment-url }}
         with:
           script: |
-            const marker = process.env.COMMENT_MARKER;
+            const marker = (process.env.COMMENT_MARKER ?? '').trim();
+            if (!marker) {
+              core.setFailed('comment-marker must not be empty');
+              return;
+            }
+
             const body = [
               marker,
               `Preview: ${process.env.PREVIEW_URL}`,
