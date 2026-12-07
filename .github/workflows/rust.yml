@@ -30,6 +30,7 @@ on:
     secrets:
       CACHIX_AUTH_TOKEN:
         description: Upload token for the `hakula` Cachix cache
+        required: false
 
 permissions:
   contents: read

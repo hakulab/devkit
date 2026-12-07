@@ -66,10 +66,7 @@ jobs:
             git tag \
               --list "$major.*" \
               --sort=-v:refname \
-              | grep \
-                -v \
-                -m 1 \
-                -e -
+              | awk '!/-/ && !found { print; found = 1 }'
           )
           if [[ "$latest" != "$GITHUB_REF_NAME" ]]; then
             echo "Skipping the major tag, since $latest is newer than $GITHUB_REF_NAME"
