@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.0.0] - 2026-12-07
+
+### Breaking changes
+
+- _(workers)_ The reusable `workers-cleanup.yml` workflow and `workers` action now require `pull_request: closed` instead of `pull_request_target: closed`, avoiding GitHub's default `pull_request_target` Actions policy block on public repositories. Callers must update their preview cleanup workflow trigger from `pull_request_target` to `pull_request`, and `workers-preview.yml` skips `closed` events. ([#168](https://github.com/hakulab/devkit/pull/168))
+
+### Fixed
+
+- _(ci)_ `tag.yml` avoids SIGPIPE (`141`) under `pipefail` when listing stable tags, `workers-preview.yml` trims and rejects empty `comment-marker` values so they cannot overwrite unrelated bot comments, and `nix.yml`, `python.yml`, `node.yml`, and `rust.yml` mark `CACHIX_AUTH_TOKEN` as `required: false`. ([#167](https://github.com/hakulab/devkit/pull/167))
+
+[5.0.0]: https://github.com/hakulab/devkit/compare/v4.0.0...v5.0.0
+
 ## [4.0.0] - 2026-12-06
 
 ### Breaking changes

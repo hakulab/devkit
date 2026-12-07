@@ -32,6 +32,7 @@ nixpkgs
 notitle
 nuon
 passthru
+pipefail
 pkgs
 pname
 postprocessors
@@ -47,6 +48,7 @@ rustdoc
 rustup
 shellcheck
 shfmt
+SIGPIPE
 startswith
 statix
 stdenv
