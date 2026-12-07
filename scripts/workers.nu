@@ -153,15 +153,9 @@ def main [] {
       {}
     }
 
-    "pull_request" | "pull_request_target" => {
+    "pull_request" => {
       let event = open $env.GITHUB_EVENT_PATH
-      let cleanup = $env.GITHUB_EVENT_NAME == "pull_request_target"
-      if (
-        $cleanup
-        and $event.action != "closed"
-      ) {
-        error make {msg: "Preview cleanup requires pull_request_target: closed"}
-      }
+      let cleanup = $event.action == "closed"
 
       let pr = $event.pull_request
       if (
