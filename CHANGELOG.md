@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Breaking changes
 
-- _(workers)_ The reusable `workers-cleanup.yml` workflow now requires `permissions.pull-requests: write` (raised from `read`) so it can update the preview comment when a pull request closes, and both `workers-preview.yml` and `workers-cleanup.yml` remove the unused `comment`, `comment-marker`, `sparse-checkout`, and `submodules` inputs. Callers must grant `pull-requests: write` to their preview cleanup workflow and remove any references to those dropped inputs. ([#171](https://github.com/hakulab/devkit/pull/171))
+- _(workers)_ The reusable `workers-cleanup.yml` workflow now requires `permissions.pull-requests: write` (raised from `read`) so it can update the preview comment when a pull request closes. `workers-preview.yml` removes the unused `comment`, `comment-marker`, `sparse-checkout`, and `submodules` inputs, and `workers-cleanup.yml` removes `sparse-checkout` and `submodules`. Callers must grant `pull-requests: write` to their preview cleanup workflow and remove any references to those dropped inputs. ([#171](https://github.com/hakulab/devkit/pull/171))
 
 ### Added
 
