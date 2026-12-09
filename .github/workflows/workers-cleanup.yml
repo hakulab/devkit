@@ -11,6 +11,14 @@ on:
         description: Flake dev shell attribute providing Node and pnpm
         type: string
         default: ''
+      comment:
+        description: Update the preview comment on the pull request after deleting the preview
+        type: boolean
+        default: true
+      comment-marker:
+        description: HTML comment marker used to find and update the preview comment
+        type: string
+        default: '<!-- workers-preview -->'
       sparse-checkout:
         description: Non-cone sparse-checkout patterns passed to actions/checkout
         type: string
@@ -29,7 +37,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
 
 jobs:
   cleanup:
@@ -59,6 +67,7 @@ jobs:
         uses: $/.github/actions/setup-nix
 
       - name: Delete preview
+        id: workers
         uses: $/.github/actions/workers
         with:
           directory: ${{ inputs.directory }}
@@ -67,3 +76,49 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Update preview comment
+        if: ${{ inputs.comment && steps.workers.outputs.applied == 'true' }}
+        uses: actions/github-script@v9
+        env:
+          COMMENT_MARKER: ${{ inputs.comment-marker }}
+        with:
+          script: |
+            const marker = (process.env.COMMENT_MARKER ?? '').trim();
+            if (!marker) {
+              core.setFailed('comment-marker must not be empty');
+              return;
+            }
+
+            const { owner, repo } = context.repo;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (comment) =>
+                comment.user?.login === 'github-actions[bot]' && comment.body?.includes(marker),
+            );
+
+            if (!existing) {
+              return;
+            }
+
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const body = [
+              marker,
+              '### Site preview',
+              '',
+              'The preview was deleted when this pull request closed.',
+              '',
+              `[Cleanup logs](${runUrl})`,
+            ].join('\n');
+
+            await github.rest.issues.updateComment({
+              owner,
+              repo,
+              comment_id: existing.id,
+              body,
+            });

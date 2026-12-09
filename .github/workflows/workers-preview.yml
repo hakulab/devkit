@@ -107,15 +107,32 @@ jobs:
               return;
             }
 
+            const previewUrl = (process.env.PREVIEW_URL ?? '').trim();
+            const deploymentUrl = (process.env.DEPLOYMENT_URL ?? '').trim();
+            const shortSha = (context.payload.pull_request?.head?.sha ?? context.sha).slice(0, 7);
+            const updatedAt = `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+            const { owner, repo } = context.repo;
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+
+            const rows = [`| Latest | [Open latest preview](${previewUrl}) |`];
+            if (deploymentUrl) {
+              rows.push(`| Commit \`${shortSha}\` | [Open commit preview](${deploymentUrl}) |`);
+            }
+
             const body = [
               marker,
-              `Preview: ${process.env.PREVIEW_URL}`,
-              `Deployment: ${process.env.DEPLOYMENT_URL}`,
+              '### Site preview',
+              '',
+              '| Version | Link |',
+              '| :--- | :--- |',
+              ...rows,
+              '',
+              `Updated ${updatedAt} · [Deploy logs](${runUrl})`,
             ].join('\n');
 
             const comments = await github.paginate(github.rest.issues.listComments, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+              owner,
+              repo,
               issue_number: context.issue.number,
               per_page: 100,
             });
@@ -126,15 +143,15 @@ jobs:
 
             if (existing) {
               await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
+                owner,
+                repo,
                 comment_id: existing.id,
                 body,
               });
             } else {
               await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
+                owner,
+                repo,
                 issue_number: context.issue.number,
                 body,
               });
