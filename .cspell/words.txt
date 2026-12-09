@@ -21,6 +21,7 @@ hakulab
 hustcer
 intraword
 lockfiles
+marocchino
 maxlevel
 minversion
 mktemp

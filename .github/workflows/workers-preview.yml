@@ -19,22 +19,6 @@ on:
         description: Destination path for the downloaded artifact (defaults to <directory>/dist)
         type: string
         default: ''
-      comment:
-        description: Comment the preview and deployment URLs on the pull request
-        type: boolean
-        default: true
-      comment-marker:
-        description: HTML comment marker used to find and update the preview comment
-        type: string
-        default: '<!-- workers-preview -->'
-      sparse-checkout:
-        description: Non-cone sparse-checkout patterns passed to actions/checkout
-        type: string
-        default: ''
-      submodules:
-        description: Check out submodules
-        type: boolean
-        default: false
     secrets:
       CLOUDFLARE_API_TOKEN:
         description: Cloudflare API token for preview deployments
@@ -67,9 +51,6 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          sparse-checkout: ${{ inputs.sparse-checkout }}
-          sparse-checkout-cone-mode: ${{ inputs.sparse-checkout == '' }}
-          submodules: ${{ inputs.submodules }}
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
@@ -93,66 +74,16 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Comment preview URL
-        if: ${{ inputs.comment && steps.workers.outputs.applied == 'true' }}
-        uses: actions/github-script@v9
-        env:
-          COMMENT_MARKER: ${{ inputs.comment-marker }}
-          PREVIEW_URL: ${{ steps.workers.outputs.preview-url }}
-          DEPLOYMENT_URL: ${{ steps.workers.outputs.deployment-url }}
+        if: ${{ steps.workers.outputs.applied == 'true' }}
+        uses: marocchino/sticky-pull-request-comment@v3
         with:
-          script: |
-            const marker = (process.env.COMMENT_MARKER ?? '').trim();
-            if (!marker) {
-              core.setFailed('comment-marker must not be empty');
-              return;
-            }
+          header: workers-preview
+          message: |
+            ### Site preview
 
-            const previewUrl = (process.env.PREVIEW_URL ?? '').trim();
-            const deploymentUrl = (process.env.DEPLOYMENT_URL ?? '').trim();
-            const shortSha = (context.payload.pull_request?.head?.sha ?? context.sha).slice(0, 7);
-            const updatedAt = `${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`;
-            const { owner, repo } = context.repo;
-            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            | Version | Link |
+            | :--- | :--- |
+            | Latest | [Open latest preview](${{ steps.workers.outputs.preview-url }}) |
+            | Commit `${{ steps.workers.outputs.short-sha }}` | [Open commit preview](${{ steps.workers.outputs.deployment-url }}) |
 
-            const rows = [`| Latest | [Open latest preview](${previewUrl}) |`];
-            if (deploymentUrl) {
-              rows.push(`| Commit \`${shortSha}\` | [Open commit preview](${deploymentUrl}) |`);
-            }
-
-            const body = [
-              marker,
-              '### Site preview',
-              '',
-              '| Version | Link |',
-              '| :--- | :--- |',
-              ...rows,
-              '',
-              `Updated ${updatedAt} · [Deploy logs](${runUrl})`,
-            ].join('\n');
-
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner,
-              repo,
-              issue_number: context.issue.number,
-              per_page: 100,
-            });
-            const existing = comments.find(
-              (comment) =>
-                comment.user?.login === 'github-actions[bot]' && comment.body?.includes(marker),
-            );
-
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner,
-                repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner,
-                repo,
-                issue_number: context.issue.number,
-                body,
-              });
-            }
+            Updated ${{ steps.workers.outputs.deploy-time }} · [Deploy logs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})

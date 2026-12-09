@@ -120,9 +120,17 @@ def preview [number: int, sha: string, cleanup: bool] {
     error make {msg: "Wrangler returned an invalid preview or deployment URL"}
   }
 
+  let deploy_time = (
+    date now
+    | date to-timezone utc
+    | format date "%Y-%m-%d %H:%M UTC"
+  )
+
   {
     preview-url: $preview_url
     deployment-url: $deployment_url
+    short-sha: ($sha | str substring 0..<7)
+    deploy-time: $deploy_time
   }
 }
 
