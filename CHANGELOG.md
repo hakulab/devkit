@@ -4,6 +4,22 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.0.0] - 2026-12-09
+
+### Breaking changes
+
+- _(workers)_ The reusable `workers-cleanup.yml` workflow now requires `permissions.pull-requests: write` (raised from `read`) so it can update the preview comment when a pull request closes, and both `workers-preview.yml` and `workers-cleanup.yml` remove the unused `comment`, `comment-marker`, `sparse-checkout`, and `submodules` inputs. Callers must grant `pull-requests: write` to their preview cleanup workflow and remove any references to those dropped inputs. ([#171](https://github.com/hakulab/devkit/pull/171))
+
+### Added
+
+- _(workers)_ `scripts/workers.nu` and the `workers` action emit `short-sha` and `deploy-time` outputs on preview deployments. ([#171](https://github.com/hakulab/devkit/pull/171))
+
+### Changed
+
+- _(workers)_ `workers-preview.yml` and `workers-cleanup.yml` replace inline `actions/github-script` comment logic with `marocchino/sticky-pull-request-comment@v3` using a fixed `workers-preview` header. Preview comments render as a `Site preview` table with latest and commit preview links, a UTC deploy timestamp, and deploy logs, and `workers-cleanup.yml` updates the existing comment in place on pull request close without creating a new comment when none exists. ([#171](https://github.com/hakulab/devkit/pull/171))
+
+[6.0.0]: https://github.com/hakulab/devkit/compare/v5.0.0...v6.0.0
+
 ## [5.0.0] - 2026-12-07
 
 ### Breaking changes
