@@ -56,7 +56,7 @@ When adding checks, keep both of these settings on the gate required by the [bra
 | [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, and optional MSRV checks     | Set `msrv: true` for the `msrv` shell or `all_features: true` to test all features                                    |
 | [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment        | Define `deploy` and pass `CLOUDFLARE_API_TOKEN` ([Workers](#deploy-a-cloudflare-worker))                              |
 | [Workers preview](../.github/workflows/workers-preview.yml) | Pull request Workers preview deployment and comment | Grant `pull-requests: write` and pass `CLOUDFLARE_API_TOKEN` ([Previews](#deploy-and-clean-up-pull-request-previews)) |
-| [Workers cleanup](../.github/workflows/workers-cleanup.yml) | Delete pull request Workers previews on close       | Call on `pull_request: closed` with `pull-requests: read` ([Previews](#deploy-and-clean-up-pull-request-previews))    |
+| [Workers cleanup](../.github/workflows/workers-cleanup.yml) | Pull request Workers preview cleanup and comment    | Call on `pull_request: closed` with `pull-requests: write` ([Previews](#deploy-and-clean-up-pull-request-previews))   |
 | [Project job](#add-project-jobs)                            | Project builds, packaging, or native Windows checks | Use the project toolchain and upload artifacts a later job consumes                                                   |
 | [CI Result](../.github/actions/ci-result/action.yml)        | One required status for all check jobs              | Keep the job name `CI Result` and grant `actions: read`                                                               |
 
@@ -236,7 +236,7 @@ deploy:
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 ```
 
-See [`workers-deploy.yml`](../.github/workflows/workers-deploy.yml) for optional inputs such as a non-root `directory`, `dev-shell`, `artifact-name`, `wrangler-environment`, `d1-database`, and `concurrency-group`.
+See [`workers-deploy.yml`](../.github/workflows/workers-deploy.yml) for optional inputs.
 
 For a project with its own build or deployment policy, prepare the job before calling the [`workers` action](../.github/actions/workers/action.yml).
 
@@ -272,7 +272,7 @@ preview:
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 ```
 
-Call [`workers-cleanup.yml`](../.github/workflows/workers-cleanup.yml) from a separate workflow on `pull_request: closed` to delete the preview when the pull request closes.
+Call [`workers-cleanup.yml`](../.github/workflows/workers-cleanup.yml) from a separate workflow on `pull_request: closed` to delete the preview and update the existing preview comment in place when the pull request closes. The workflow never creates a new comment if no matching comment exists.
 
 ```yaml
 # .github/workflows/workers-cleanup.yml
@@ -284,7 +284,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
 
 jobs:
   cleanup:
@@ -297,10 +297,10 @@ jobs:
 The preview and cleanup workflows require these caller settings.
 
 - Omit workflow-level `cancel-in-progress: true` so a running preview deployment or cleanup can finish.
-- Grant `pull-requests: write` on the calling workflow or job for `workers-preview.yml` even when `comment: false`, because GitHub validates reusable workflow job permissions statically.
+- Grant `pull-requests: write` on the calling workflow or job for both `workers-preview.yml` and `workers-cleanup.yml`.
 
 GitHub Actions does not trigger `pull_request: closed` when a pull request closes with merge conflicts, so orphaned previews must be removed manually with `wrangler preview delete --name pr-<number>`. On unmerged closures, the workflow checks out the pull request merge commit rather than the base branch.
 
-See [`workers-preview.yml`](../.github/workflows/workers-preview.yml), [`workers-cleanup.yml`](../.github/workflows/workers-cleanup.yml), and the [`workers` action](../.github/actions/workers/action.yml) for inputs, outputs (`preview-url`, `deployment-url`, `applied`), and custom job setup.
+See [`workers-preview.yml`](../.github/workflows/workers-preview.yml), [`workers-cleanup.yml`](../.github/workflows/workers-cleanup.yml), and the [`workers` action](../.github/actions/workers/action.yml) for inputs, outputs, and custom job setup.
 
 When calling the `workers` action directly for previews or cleanup, restrict both jobs to same-repo, non-Dependabot pull requests with a shared per-PR `queue: max` concurrency group. Gate comments and GitHub deployment updates on `applied == 'true'`, since GitHub can record a successful environment job even when it skipped the Cloudflare operation.

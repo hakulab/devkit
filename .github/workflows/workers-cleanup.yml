@@ -11,14 +11,6 @@ on:
         description: Flake dev shell attribute providing Node and pnpm
         type: string
         default: ''
-      sparse-checkout:
-        description: Non-cone sparse-checkout patterns passed to actions/checkout
-        type: string
-        default: ''
-      submodules:
-        description: Check out submodules
-        type: boolean
-        default: false
     secrets:
       CLOUDFLARE_API_TOKEN:
         description: Cloudflare API token for preview cleanup
@@ -29,7 +21,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
+  pull-requests: write
 
 jobs:
   cleanup:
@@ -51,14 +43,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          sparse-checkout: ${{ inputs.sparse-checkout }}
-          sparse-checkout-cone-mode: ${{ inputs.sparse-checkout == '' }}
-          submodules: ${{ inputs.submodules }}
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
 
       - name: Delete preview
+        id: workers
         uses: $/.github/actions/workers
         with:
           directory: ${{ inputs.directory }}
@@ -67,3 +57,16 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Update preview comment
+        if: ${{ steps.workers.outputs.applied == 'true' }}
+        uses: marocchino/sticky-pull-request-comment@v3
+        with:
+          header: workers-preview
+          only_update: true
+          message: |
+            ### Site preview
+
+            The preview was deleted when this pull request closed.
+
+            [Cleanup logs](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})

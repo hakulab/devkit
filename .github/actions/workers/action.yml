@@ -28,6 +28,12 @@ outputs:
   deployment-url:
     description: URL of this deployment within the pull request preview
     value: ${{ steps.workers.outputs.deployment-url }}
+  short-sha:
+    description: Abbreviated head commit SHA of the pull request preview
+    value: ${{ steps.workers.outputs.short-sha }}
+  deploy-time:
+    description: UTC timestamp when the pull request preview finished deploying
+    value: ${{ steps.workers.outputs.deploy-time }}
 
 runs:
   using: composite

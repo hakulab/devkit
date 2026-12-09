@@ -335,9 +335,20 @@ def "test deploys pull request preview with install" [] {
       has_cf_token: true
     }
   ]
+  let deploy_times = (
+    $out.outputs
+    | where {|line| $line | str starts-with "deploy-time="}
+    | str replace "deploy-time=" ""
+  )
+  assert equal ($deploy_times | length) 1
+  let deploy_time = $deploy_times.0
+  let timestamp_pattern = '^\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$'
+  assert ($deploy_time =~ $timestamp_pattern) $"unexpected deploy-time: ($deploy_time)"
   assert equal $out.outputs [
     "preview-url=https://pr-42.example.workers.dev"
     "deployment-url=https://abc1234.example.workers.dev"
+    "short-sha=0123456"
+    $"deploy-time=($deploy_time)"
     "applied=true"
   ]
 }
