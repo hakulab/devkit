@@ -7,14 +7,14 @@ Extend the [shared preset](../default.json) in the consumer's `.github/renovate.
 ```json
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>hakulab/devkit#v5"]
+  "extends": ["github>hakulab/devkit#v6"]
 }
 ```
 
 | Preset reference               | When consumers pick up changes                |
 | ------------------------------ | --------------------------------------------- |
-| `github>hakulab/devkit#v5`     | On a stable release within the selected major |
-| `github>hakulab/devkit#v5.0.0` | When the consumer changes the pin             |
+| `github>hakulab/devkit#v6`     | On a stable release within the selected major |
+| `github>hakulab/devkit#v6.0.0` | When the consumer changes the pin             |
 | `github>hakulab/devkit`        | On the next run after a default-branch change |
 
 ## Package grouping and automerge
