@@ -7,10 +7,6 @@ on:
         description: Also run the macOS leg
         type: boolean
         default: true
-      macos-on-pr:
-        description: Also run the macOS leg on pull requests (requires macos)
-        type: boolean
-        default: false
       sparse-checkout:
         description: Non-cone sparse-checkout patterns passed to actions/checkout
         type: string
@@ -34,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.macos && (inputs.macos-on-pr || github.event_name != 'pull_request') && '["Linux", "macOS"]' || '["Linux"]') }}
+        os: ${{ fromJSON(inputs.macos && '["Linux", "macOS"]' || '["Linux"]') }}
 
     steps:
       - name: Checkout
