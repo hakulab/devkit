@@ -62,7 +62,7 @@ When adding checks, keep both of these settings on the gate required by the [bra
 
 ### Choose platforms
 
-The Nix and Rust workflows run on Linux and macOS by default, while Python and Node run on Linux unless you enable `macos: true`. Even with `macos: false`, the Linux Nix job evaluates every system's outputs with `nix flake check --all-systems`, so leave a package out of each system its `meta.platforms` excludes.
+The Nix and Rust workflows default to `macos: true`, while Python and Node default to `macos: false`. When `macos: true` is set, the macOS leg runs on non-PR events (`push`, `workflow_dispatch`), while pull requests run Linux only; trigger `workflow_dispatch` on a branch if macOS verification is needed before merge. Even with `macos: false` or on pull requests, the Linux Nix job evaluates every system's outputs with `nix flake check --all-systems`, so leave a package out of each system its `meta.platforms` excludes.
 
 ### Check out source
 
@@ -214,13 +214,7 @@ Because `cargo llvm-cov` skips doc tests, the coverage job runs them separately 
 
 If the repository does not use Codecov, pass `coverage: false` and omit the coverage settings. Codecov gates coverage through its own status checks, so an outage leaves `CI Result` passing. Pull requests from forks upload without an OIDC token because they do not receive one.
 
-Put path filters in `codecov.yml` under `ignore`. Since each matrix leg uploads its own report, configure `codecov.yml` to hold the status check until all reports arrive. With the macOS leg enabled, `rust.yml` sends two reports.
-
-```yaml
-codecov:
-  notify:
-    after_n_builds: 2
-```
+Put path filters in `codecov.yml` under `ignore`. Pull requests run only the Linux leg and upload one report per language workflow, so avoid setting `after_n_builds` higher than the number of reports a pull request uploads.
 
 ## Deploy a Cloudflare Worker
 

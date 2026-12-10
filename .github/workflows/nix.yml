@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       macos:
-        description: Also run the macOS leg
+        description: Also run the macOS leg on non-PR runs
         type: boolean
         default: true
       sparse-checkout:
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.macos && '["Linux", "macOS"]' || '["Linux"]') }}
+        os: ${{ fromJSON(inputs.macos && github.event_name != 'pull_request' && '["Linux", "macOS"]' || '["Linux"]') }}
 
     steps:
       - name: Checkout
