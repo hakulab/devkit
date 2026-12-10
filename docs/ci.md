@@ -62,7 +62,7 @@ When adding checks, keep both of these settings on the gate required by the [bra
 
 ### Choose platforms
 
-The Nix and Rust workflows default to `macos: true`, while Python and Node default to `macos: false`. When `macos: true` is set, the macOS leg runs on non-PR events (`push`, `workflow_dispatch`) by default; set `macos-on-pr: true` alongside `macos: true` to also run the macOS leg on pull requests, or trigger `workflow_dispatch` on a branch when pre-merge macOS verification is needed. Even with `macos: false` or on pull requests without `macos-on-pr: true`, the Linux Nix job evaluates every system's outputs with `nix flake check --all-systems`, so leave a package out of each system its `meta.platforms` excludes.
+The Nix and Rust workflows default to `macos: true`, while Python and Node default to `macos: false`. When `macos: true` is set, the macOS leg runs on non-PR events (`push`, `workflow_dispatch`) by default. Set `macos-on-pr: true` alongside `macos: true` to also run the macOS leg on pull requests, or trigger `workflow_dispatch` on a branch when pre-merge macOS verification is needed. Even with `macos: false` or on pull requests without `macos-on-pr: true`, the Linux Nix job evaluates every system's outputs with `nix flake check --all-systems`, so leave a package out of each system its `meta.platforms` excludes.
 
 ### Check out source
 
