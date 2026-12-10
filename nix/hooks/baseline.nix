@@ -170,14 +170,11 @@ in
 
     markdownlint-cli2 = {
       enable = true;
-      package = pkgs.markdownlint-cli2;
-      entry = configEntry config.hooks.markdownlint-cli2 [ ];
-      args = [
-        "--fix"
-        "--no-globs"
-      ];
-      files = "\\.md$";
-      settings.configPath = "${markdownlintConfig}/.markdownlint-cli2.jsonc";
+      settings = {
+        configPath = "${markdownlintConfig}/.markdownlint-cli2.jsonc";
+        fix = true;
+        no-globs = true;
+      };
     };
 
     # ----------------------------------------------------------------------------------------------

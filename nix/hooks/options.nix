@@ -13,7 +13,6 @@
       options.hooks =
         lib.genAttrs
           [
-            "markdownlint-cli2"
             "ruff"
             "ruff-format"
             "taplo"
