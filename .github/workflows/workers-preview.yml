@@ -75,7 +75,7 @@ jobs:
 
       - name: Comment preview URL
         if: ${{ steps.workers.outputs.applied == 'true' }}
-        uses: marocchino/sticky-pull-request-comment@v3
+        uses: marocchino/sticky-pull-request-comment@v4.0.0
         with:
           header: workers-preview
           message: |
