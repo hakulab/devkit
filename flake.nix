@@ -62,6 +62,8 @@
 
       repo = {
         root = ./.;
+        lib = ./lib;
+        src = ./src;
       };
 
       skillHelpers = import ./nix/skill-links.nix { inherit lib; };
@@ -127,7 +129,7 @@
             nu-check = {
               enable = true;
               settings.libDirs = [
-                ./lib
+                repo.lib
                 ./tests/nu-tooling/lib-dirs/fixtures/first
                 ./tests/nu-tooling/lib-dirs/fixtures/second
               ];
@@ -166,7 +168,7 @@
         # ------------------------------------------------------------------------------------------
         devShells.default = pkgs.mkShell {
           name = "devkit-dev";
-          NU_LIB_DIRS = "${./lib}";
+          NU_LIB_DIRS = "${repo.lib}";
           packages = [
             dk.nushell
             dk.nu-test

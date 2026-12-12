@@ -49,15 +49,26 @@ let
   mkNuApplication = import ./mk-nu-application.nix { inherit pkgs nushell; };
   writeNuApplication = import ./write-nu-application.nix { inherit pkgs nushell; };
 
-  writeNuBin =
-    name: script:
-    writeNuApplication {
-      inherit name;
-      text = builtins.readFile script;
-    };
+  nuLib = pkgs.lib.fileset.toSource {
+    root = repo.lib;
+    fileset = repo.lib;
+  };
 
-  nu-check = writeNuBin "nu-check" ../src/nu-check.nu;
-  nu-test = writeNuBin "nu-test" ../src/nu-test.nu;
+  nu-check = writeNuApplication {
+    name = "nu-check";
+    text = builtins.readFile (pkgs.lib.path.append repo.src "nu-check.nu");
+  };
+
+  nu-test = writeNuApplication {
+    name = "nu-test";
+    text = builtins.readFile (pkgs.lib.path.append repo.src "nu-test.nu");
+    makeWrapperArgs = [
+      "--suffix"
+      "NU_LIB_DIRS"
+      ":"
+      "${nuLib}"
+    ];
+  };
 
   nuTests = import ./nu-test-check.nix { inherit pkgs nushell nu-test; };
 
@@ -93,6 +104,7 @@ in
     nodeToolchain
     nu-check
     nu-test
+    nuLib
     nuTests
     nushell
     preCommit

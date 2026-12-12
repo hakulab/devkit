@@ -3,6 +3,7 @@
 # ==================================================================================================
 
 use std/assert
+use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../.github/actions/tagged-ci/tagged-ci.nu"
 
@@ -34,7 +35,7 @@ def run-tagged-ci [
       TAGGED_CI_POLL_INTERVAL: "10ms"
     } {
       if ($SCRIPT | path exists) {
-        ^$nu.current-exe $SCRIPT | complete
+        run-script $SCRIPT
       } else {
         ^tagged-ci | complete
       }

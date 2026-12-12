@@ -3,6 +3,7 @@
 # ==================================================================================================
 
 use std/assert
+use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../../scripts/niks3-pin.nu"
 
@@ -53,7 +54,7 @@ def run-niks3-pin [
   let result = (
     with-env $run_env {
       if ($SCRIPT | path exists) {
-        ^$nu.current-exe $SCRIPT | complete
+        run-script $SCRIPT
       } else {
         ^niks3-pin | complete
       }

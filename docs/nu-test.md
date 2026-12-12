@@ -25,7 +25,20 @@ checks.tests = dk.nuTests {
 The [Nix check](../nix/nu-test-check.nix) requires at least one `.test.nu` file under `src`. It copies each directory that contains a test file, so a test at the root of `src` brings in the whole tree. Tests run from the root of that copy, where a relative import can fail if it points to a file outside the copied directories.
 
 - Add any packages that provide external commands used by the tests to `runtimeInputs`.
-- If a test imports modules by name, pass the package's [module directories](nushell.md#share-modules) to `libDirs`, as in the [check](../tests/nu-tooling/lib-dirs/default.nix). When a test starts `nu` or `nu-check`, the child needs `NU_LIB_DIRS` as a string. The [test](../tests/nu-tooling/lib-dirs/lib-dirs.test.nu) shows how to pass `$env.NU_LIB_DIRS | str join (char esep)` in `with-env`.
+- If a test imports project modules by name, pass the package's [module directories](nushell.md#share-modules) to `libDirs`, as in the [check](../tests/nu-tooling/lib-dirs/default.nix). When a test starts `nu` or `nu-check` directly, the child needs `NU_LIB_DIRS` as a string, as the [test](../tests/nu-tooling/lib-dirs/lib-dirs.test.nu) shows.
+- Both `nu-test` and `dk.nuTests` automatically append `dk.nuLib` to `NU_LIB_DIRS`, making [`test-runner.testlib.nu`](../lib/test-runner.testlib.nu) (`run-script`) and other [shared devkit modules](nushell.md#shared-devkit-modules) available without passing `libDirs`. Pre-commit checks still need `dk.nuLib` in `hooks.nu-check.settings.libDirs` when test files import shared modules.
+
+To run a checked-in script in an isolated child process with `NU_LIB_DIRS` propagated automatically, import `run-script` from `test-runner.testlib.nu`.
+
+```nu
+use std/assert
+use test-runner.testlib.nu [run-script]
+
+def "test prints version" [] {
+  let result = (run-script "./my-script.nu" --version)
+  assert equal $result.exit_code 0
+}
+```
 
 ## Run one file directly
 

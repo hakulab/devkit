@@ -14,12 +14,12 @@ let
   inherit (pkgs) lib;
 in
 {
+  config-file = dk.nuTests { src = ./config-file; };
+  pin-check = dk.nuTests { src = ./pin-check; };
+  test-runner = dk.nuTests { src = ./test-runner; };
+
   actions = import ./actions { inherit pkgs dk repo; };
   dprint-markdown = import ./dprint-markdown { inherit pkgs dk; };
-  pin-check = dk.nuTests {
-    src = ./pin-check;
-    libDirs = [ ../lib ];
-  };
   skill-links = import ./skill-links { inherit pkgs skillSource; };
 }
 // lib.mapAttrs' (name: lib.nameValuePair "nu-tooling-${name}") (

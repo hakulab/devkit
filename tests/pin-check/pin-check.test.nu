@@ -4,15 +4,15 @@
 
 use std/assert
 use std-rfc/str
+use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "audit.testlib.nu"
 
 def "test list is offline and leaves row closures lazy" [] {
-  let lib_dirs = ($env.NU_LIB_DIRS | str join (char esep))
-  let results = (with-env {NU_LIB_DIRS: $lib_dirs, PIN_CASE: "list", PATH: []} {
+  let results = (with-env {PIN_CASE: "list", PATH: []} {
     [
-      (^$nu.current-exe --no-config-file $SCRIPT list | complete)
-      (^$nu.current-exe --no-config-file $SCRIPT list --footer "See the project guide." | complete)
+      (run-script $SCRIPT list)
+      (run-script $SCRIPT list --footer "See the project guide.")
     ]
   })
 
@@ -53,7 +53,6 @@ def "test list is offline and leaves row closures lazy" [] {
 }
 
 def "test check derives exit code from outcomes and diagnoses incomplete groups" [] {
-  let lib_dirs = ($env.NU_LIB_DIRS | str join (char esep))
   let cases = [
     [name code summary label warnings];
     ["current" 0 "0 stale, 0 unknown." "tracks channel 1.0 to 2.0" []]
@@ -69,11 +68,10 @@ def "test check derives exit code from outcomes and diagnoses incomplete groups"
 
   for case in $cases {
     let result = (with-env {
-      NU_LIB_DIRS: $lib_dirs
       PIN_CASE: $case.name
       PATH: [$env.NU_TEST_STUBS]
     } {
-      ^$nu.current-exe --no-config-file $SCRIPT | complete
+      run-script $SCRIPT
     })
 
     assert equal $result.exit_code $case.code $case.name
@@ -86,9 +84,8 @@ def "test check derives exit code from outcomes and diagnoses incomplete groups"
 }
 
 def "test repo-root reports the expected checkout when Git fails" [] {
-  let lib_dirs = ($env.NU_LIB_DIRS | str join (char esep))
-  let result = (with-env {NU_LIB_DIRS: $lib_dirs, PATH: [$env.NU_TEST_STUBS]} {
-    ^$nu.current-exe --no-config-file $SCRIPT root | complete
+  let result = (with-env {PATH: [$env.NU_TEST_STUBS]} {
+    run-script $SCRIPT root
   })
 
   assert equal $result {

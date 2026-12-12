@@ -39,6 +39,44 @@ Nushell resolves named imports at parse time, so each environment needs the same
 
 The [package and test example](../tests/nu-tooling/lib-dirs/default.nix) shows how to share module directories. If a directory also contains files the package should exclude, pass a filtered source built with `lib.fileset.toSource`.
 
+### Shared devkit modules
+
+devkit exports its shared Nushell module directory as `dk.nuLib`.
+
+- [`config-file.nu`](../lib/config-file.nu): `open-record` reads a structured file as a record and returns `{}` when the file is missing, empty, or holds another value type. `save-atomic` replaces a file atomically with optional `--mode` and `--owner` flags.
+- [`pin-check`](../lib/pin-check/mod.nu): pin-auditing helpers for checking local version pins against upstream GitHub releases, tags, and commits.
+- [`test-runner.testlib.nu`](../lib/test-runner.testlib.nu): `run-script` runs a checked-in Nushell script in an isolated child process and returns its `complete` record. Both `nu-test` and `dk.nuTests` add `dk.nuLib` to `NU_LIB_DIRS` automatically.
+
+Pass `dk.nuLib` in `libDirs` for `dk.mkNuApplication` and `dk.writeNuApplication`, in `hooks.nu-check.settings.libDirs` for pre-commit checks, and in `NU_LIB_DIRS` in the dev shell.
+
+```nix
+packages.my-tool = dk.mkNuApplication {
+  pname = "my-tool";
+  version = "0.1.0";
+  src = ./src;
+  libDirs = [ dk.nuLib ];
+};
+
+preCommit = dk.preCommit {
+  src = ./.;
+  hooks.nu-check = {
+    enable = true;
+    settings.libDirs = [ dk.nuLib ];
+  };
+};
+
+devShells.default = pkgs.mkShell {
+  inputsFrom = [ preCommit ];
+  NU_LIB_DIRS = "${dk.nuLib}";
+};
+```
+
+Import the helpers by module name in Nushell scripts.
+
+```nu
+use config-file.nu [open-record save-atomic]
+```
+
 ## Pass application flags
 
 Both builders accept application defaults through `flags`, mapping each attribute name to `--<name>`.
