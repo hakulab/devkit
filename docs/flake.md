@@ -4,7 +4,7 @@ devkit needs nixpkgs 26.05 or later.
 
 ```nix
 devkit = {
-  url = "github:hakulab/devkit/v6";
+  url = "github:hakulab/devkit/v7";
   inputs.nixpkgs.follows = "nixpkgs";
 };
 ```

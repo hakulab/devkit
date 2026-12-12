@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.0.0] - 2026-12-12
+
+### Breaking changes
+
+- _(ci)_ `setup-nix`, `flake.nix`, and all reusable workflows replace Cachix (`hakula.cachix.org`) with the self-hosted `niks3` binary cache (`https://cache.hakula.xyz` and `https://niks3.hakula.xyz`) via `Mic92/niks3-action@v1`. `setup-nix` removes the `cachix_auth_token` input and exposes `niks3_binary_dir` and `niks3_auth_token_script` outputs, and `niks3-pin` replaces `cachix-pin`. Callers must drop `CACHIX_AUTH_TOKEN` inputs and secrets from `setup-nix`, `nix.yml`, `node.yml`, `python.yml`, `rust.yml`, `workers-deploy.yml`, `nix-cache.yml`, and `release.yml`, grant `id-token: write` to jobs calling `nix.yml`, `node.yml`, `python.yml`, `rust.yml`, `workers-deploy.yml`, `nix-cache.yml`, and `release.yml` for GitHub OIDC uploads, and migrate `cachix-pin` calls to `niks3-pin`. ([#177](https://github.com/hakulab/devkit/pull/177))
+
+### Added
+
+- _(nushell)_ `dk.nuLib` exports devkit's shared Nushell modules and `nu-test` appends it to `NU_LIB_DIRS` automatically. Consumers can import `config-file` (`open-record`, `save-atomic`) for atomic config I/O and `test-runner.testlib.nu` (`run-script`) to run checked-in Nushell scripts in isolated child processes during tests. ([#178](https://github.com/hakulab/devkit/pull/178))
+
+[7.0.0]: https://github.com/hakulab/devkit/compare/v6.0.0...v7.0.0
+
 ## [6.0.0] - 2026-12-09
 
 ### Breaking changes
