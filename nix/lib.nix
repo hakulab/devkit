@@ -50,18 +50,18 @@ let
   writeNuApplication = import ./write-nu-application.nix { inherit pkgs nushell; };
 
   nuLib = pkgs.lib.fileset.toSource {
-    root = ../lib;
-    fileset = ../lib;
+    root = repo.lib;
+    fileset = repo.lib;
   };
 
   nu-check = writeNuApplication {
     name = "nu-check";
-    text = builtins.readFile ../src/nu-check.nu;
+    text = builtins.readFile (pkgs.lib.path.append repo.src "nu-check.nu");
   };
 
   nu-test = writeNuApplication {
     name = "nu-test";
-    text = builtins.readFile ../src/nu-test.nu;
+    text = builtins.readFile (pkgs.lib.path.append repo.src "nu-test.nu");
     makeWrapperArgs = [
       "--suffix"
       "NU_LIB_DIRS"
