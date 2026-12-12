@@ -136,10 +136,13 @@ def "test uses explicit server url and niks3 bin" [] {
   let real_stub = ($env.NU_TEST_STUBS | path join "niks3")
   let custom_bin = ($env.TMPDIR | path join "custom-niks3")
   (
-    $"#!/usr/bin/env nu\n"
-    + $"def --wrapped main [...args: string] {\n"
-    + $"  with-env {NIKS3_STUB_NAME: 'custom-niks3'} { ^'($real_stub)' ...$args }\n"
-    + $"}\n"
+    $"
+    #!/usr/bin/env nu
+    def --wrapped main [...args: string] {
+      with-env {NIKS3_STUB_NAME: 'custom-niks3'} { ^'($real_stub)' ...$args }
+    }
+    "
+    | str dedent
   )
   | save --force $custom_bin
   ^chmod +x $custom_bin
