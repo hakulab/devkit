@@ -3,34 +3,11 @@
 # ==================================================================================================
 
 use std/assert
-use std-rfc/str
 
 const SCRIPT = path self "../../../scripts/niks3-pin.nu"
 
-def write-auth-script [
-  name: string
-  body: string
-] {
-  let path = ($env.TMPDIR | path join $name)
-  let log_block = (
-    '
-    if ($env.NIKS3_PIN_TEST_LOG? | default "" | is-not-empty) {
-      $"({cmd: "auth"} | to json --raw)\n" | save --append $env.NIKS3_PIN_TEST_LOG
-    }
-    '
-    | str dedent
-  )
-  $"#!/usr/bin/env nu\n($log_block)\n($body)\n" | save --force $path
-  ^chmod +x $path
-  $path
-}
-
-def write-token-script [
-  name: string
-  token: string
-] {
-  let payload = ({token: $token} | to json --raw)
-  write-auth-script $name $"print '($payload)'"
+def auth-stub [] {
+  $env.NU_TEST_STUBS | path join "auth-token"
 }
 
 def remaining-token-files [] {
@@ -40,6 +17,10 @@ def remaining-token-files [] {
 def run-niks3-pin [
   pins: record
   --auth-token-script: string = ""
+  --auth-token: string = ""
+  --auth-stdout: oneof<string, nothing> = null
+  --auth-exit-code: string = ""
+  --auth-counter-file: string = ""
   --server-url: string = ""
   --niks3-bin: string = ""
   --fail-nix
@@ -49,19 +30,28 @@ def run-niks3-pin [
   let log = ($env.TMPDIR | path join "calls.jsonl")
   rm --force $log
   let path = ($env.PATH | prepend $env.NU_TEST_STUBS)
+  let base_env = {
+    PATH: $path
+    NIKS3_PIN_TEST_LOG: $log
+    PINS: ($pins | to json)
+    AUTH_TOKEN_SCRIPT: $auth_token_script
+    SERVER_URL: $server_url
+    NIKS3_BIN: $niks3_bin
+    NIKS3_PIN_FAIL_NIX: (if $fail_nix { "1" } else { "" })
+    NIKS3_PIN_FAIL_PUSH: (if $fail_push { "1" } else { "" })
+    NIKS3_PIN_MULTI_OUTPUT: (if $multi_output { "1" } else { "" })
+    NIKS3_PIN_AUTH_TOKEN: $auth_token
+    NIKS3_PIN_AUTH_COUNTER_FILE: $auth_counter_file
+    NIKS3_PIN_AUTH_EXIT_CODE: $auth_exit_code
+  }
+  let run_env = if $auth_stdout != null {
+    $base_env | insert NIKS3_PIN_AUTH_STDOUT $auth_stdout
+  } else {
+    $base_env
+  }
 
   let result = (
-    with-env {
-      PATH: $path
-      NIKS3_PIN_TEST_LOG: $log
-      PINS: ($pins | to json)
-      AUTH_TOKEN_SCRIPT: $auth_token_script
-      SERVER_URL: $server_url
-      NIKS3_BIN: $niks3_bin
-      NIKS3_PIN_FAIL_NIX: (if $fail_nix { "1" } else { "" })
-      NIKS3_PIN_FAIL_PUSH: (if $fail_push { "1" } else { "" })
-      NIKS3_PIN_MULTI_OUTPUT: (if $multi_output { "1" } else { "" })
-    } {
+    with-env $run_env {
       if ($SCRIPT | path exists) {
         ^$nu.current-exe $SCRIPT | complete
       } else {
@@ -83,9 +73,12 @@ def run-niks3-pin [
 
 def "test defaults server url and pins single entry" [] {
   let token = "test-oidc-token"
-  let auth_script = (write-token-script "auth.nu" $token)
 
-  let out = (run-niks3-pin {app-main: ".#default"} --auth-token-script $auth_script)
+  let out = (
+    run-niks3-pin {app-main: ".#default"}
+      --auth-token-script (auth-stub)
+      --auth-token $token
+  )
 
   assert equal $out.result.exit_code 0 $out.result.stderr
   assert equal $out.result.stderr ""
@@ -132,24 +125,12 @@ def "test defaults server url and pins single entry" [] {
 
 def "test uses explicit server url and niks3 bin" [] {
   let token = "test-oidc-token"
-  let auth_script = (write-token-script "auth.nu" $token)
-  let real_stub = ($env.NU_TEST_STUBS | path join "niks3")
-  let custom_bin = ($env.TMPDIR | path join "custom-niks3")
-  (
-    $"
-    #!/usr/bin/env nu
-    def --wrapped main [...args: string] {
-      with-env {NIKS3_STUB_NAME: 'custom-niks3'} { ^'($real_stub)' ...$args }
-    }
-    "
-    | str dedent
-  )
-  | save --force $custom_bin
-  ^chmod +x $custom_bin
+  let custom_bin = ($env.NU_TEST_STUBS | path join "custom-niks3")
 
   let out = (
     run-niks3-pin {app-v1: ".#default.out"}
-      --auth-token-script $auth_script
+      --auth-token-script (auth-stub)
+      --auth-token $token
       --server-url "https://cache.example.com"
       --niks3-bin $custom_bin
   )
@@ -183,28 +164,14 @@ def "test uses explicit server url and niks3 bin" [] {
 
 def "test fetches fresh token after each nix build for multiple pins" [] {
   let counter = ($env.TMPDIR | path join "auth-count")
-  let counter_body = (
-    '
-    let counter = "__COUNTER__"
-    let n = if ($counter | path exists) {
-      (open --raw $counter | into int) + 1
-    } else {
-      1
-    }
-    $"($n)" | save --force $counter
-    print ({token: $"test-oidc-token-($n)"} | to json --raw)
-    '
-    | str dedent
-    | str replace "__COUNTER__" $counter
-  )
-  let auth_script = (write-auth-script "auth-counter.nu" $counter_body)
 
   let out = (
     run-niks3-pin {
       first: ".#a"
       second: ".#b"
     }
-      --auth-token-script $auth_script
+      --auth-token-script (auth-stub)
+      --auth-counter-file $counter
       --server-url "https://cache.example.com"
   )
 
@@ -299,9 +266,12 @@ def "test fetches fresh token after each nix build for multiple pins" [] {
 
 def "test protects token file permissions content and cleanup" [] {
   let token = "secret-oidc-token-42"
-  let auth_script = (write-token-script "auth.nu" $token)
 
-  let out = (run-niks3-pin {app-main: ".#default"} --auth-token-script $auth_script)
+  let out = (
+    run-niks3-pin {app-main: ".#default"}
+      --auth-token-script (auth-stub)
+      --auth-token $token
+  )
 
   assert equal $out.result.exit_code 0 $out.result.stderr
   assert (not ($out.result.stdout | str contains $token))
@@ -323,11 +293,11 @@ def "test protects token file permissions content and cleanup" [] {
 
 def "test removes token file when niks3 push fails" [] {
   let token = "secret-oidc-token-fail-push"
-  let auth_script = (write-token-script "auth.nu" $token)
 
   let out = (
     run-niks3-pin {app-main: ".#default"}
-      --auth-token-script $auth_script
+      --auth-token-script (auth-stub)
+      --auth-token $token
       --fail-push
   )
 
@@ -343,11 +313,11 @@ def "test removes token file when niks3 push fails" [] {
 
 def "test stops before fetching token when nix build fails" [] {
   let token = "secret-oidc-token-fail-nix"
-  let auth_script = (write-token-script "auth.nu" $token)
 
   let out = (
     run-niks3-pin {app-main: ".#default"}
-      --auth-token-script $auth_script
+      --auth-token-script (auth-stub)
+      --auth-token $token
       --fail-nix
   )
 
@@ -360,11 +330,11 @@ def "test stops before fetching token when nix build fails" [] {
 
 def "test rejects multi-output nix build before auth and niks3" [] {
   let token = "test-oidc-token"
-  let auth_script = (write-token-script "auth.nu" $token)
 
   let out = (
     run-niks3-pin {app-main: ".#default"}
-      --auth-token-script $auth_script
+      --auth-token-script (auth-stub)
+      --auth-token $token
       --multi-output
   )
 
@@ -390,11 +360,13 @@ def "test rejects missing auth token script" [] {
 
 def "test rejects failing auth token script without leaking output" [] {
   let leaked = "leaked-secret-from-failing-script"
-  let auth_script = (
-    write-auth-script "auth-fail.nu" $"print '($leaked)'\nexit 1"
-  )
 
-  let out = (run-niks3-pin {app-main: ".#default"} --auth-token-script $auth_script)
+  let out = (
+    run-niks3-pin {app-main: ".#default"}
+      --auth-token-script (auth-stub)
+      --auth-stdout $leaked
+      --auth-exit-code "1"
+  )
 
   assert equal $out.result.exit_code 1
   assert equal $out.result.stdout ""
@@ -430,11 +402,11 @@ def "test rejects invalid auth token payloads without leaking output" [] {
   ]
 
   for case in $cases {
-    let auth_script = (
-      write-auth-script $"auth-($case.name).nu" $"print '($case.payload)'"
+    let out = (
+      run-niks3-pin {app-main: ".#default"}
+        --auth-token-script (auth-stub)
+        --auth-stdout $case.payload
     )
-
-    let out = (run-niks3-pin {app-main: ".#default"} --auth-token-script $auth_script)
 
     assert equal $out.result.exit_code 1 $case.name
     assert equal $out.result.stdout "" $case.name
