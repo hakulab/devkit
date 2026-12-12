@@ -9,9 +9,9 @@ Follow the [release skill](https://github.com/hakulab/plugins/blob/main/plugins/
 - Make sure `packages.default` builds on both [cache platforms](../.github/workflows/nix-cache.yml), `x86_64-linux` and `aarch64-darwin`. If you need other targets or release assets, [compose a workflow](#write-your-own-release-workflow).
 - Use `packages.default.version` with a `v` prefix for the tag and without the prefix in the `CHANGELOG.md` heading, as in `## [1.2.3] - 2026-01-31`. If `.claude-plugin/plugin.json` declares a version, it must also match the package version. A tag containing `-` publishes as a prerelease.
 - Run `.github/workflows/ci.yml` on default-branch pushes so it checks the exact commit you will tag.
-- Supply a `CACHIX_AUTH_TOKEN` that can push and pin packages in the `hakula` Cachix cache.
+- Grant `id-token: write` on the calling job so `nix-cache.yml` can push and pin release packages in `niks3` using GitHub OIDC.
 
-Configure `.github/workflows/tag.yml` to run on pushes of version tags and group concurrent runs by workflow and ref, as in [devkit's tag workflow](../.github/workflows/tag.yml). Grant both permissions shown below to the calling job, since GitHub only lets a called workflow reduce the permissions it inherits.
+Configure `.github/workflows/tag.yml` to run on pushes of version tags and group concurrent runs by workflow and ref, as in [devkit's tag workflow](../.github/workflows/tag.yml). Grant the permissions shown below to the calling job, since GitHub only lets a called workflow reduce the permissions it inherits.
 
 ```yaml
 jobs:
@@ -19,9 +19,8 @@ jobs:
     permissions:
       actions: read
       contents: write
+      id-token: write
     uses: hakulab/devkit/.github/workflows/release.yml@v6
-    secrets:
-      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 ```
 
 ### Draft a changelog
@@ -42,14 +41,14 @@ gh workflow run ci.yml --ref v1.2.3
 
 Once CI passes, rerun the failed release jobs.
 
-Release pins named `<repository>-<tag>-<system>` expire after 30 days. To restore a pin, rebuild the tagged package on the affected system, push its output to `hakula`, and pin it with the same name and `--keep-days 30`. See [`nix-cache.yml`](../.github/workflows/nix-cache.yml).
+To restore a release pin, rebuild the tagged package on the affected system, push its output to `https://niks3.hakula.xyz`, and create the `<repository>-<tag>-<system>` pin with `niks3 pins create`. See [`nix-cache.yml`](../.github/workflows/nix-cache.yml).
 
 ### Write your own release workflow
 
 Start from the jobs in [`release.yml`](../.github/workflows/release.yml).
 
 1. Check the version before waiting for CI so a mismatch fails immediately. Grant `actions: read` for the [`tagged-ci` action](../.github/actions/tagged-ci/action.yml) and add `contents: read` if the version check checks out the repository.
-2. After CI passes, call [`nix-cache.yml`](../.github/workflows/nix-cache.yml) if the package builds on both cache platforms.
+2. After CI passes, call [`nix-cache.yml`](../.github/workflows/nix-cache.yml) with `contents: read` and `id-token: write` if the package builds on both cache platforms.
 3. Make publication depend on every required build and cache pin. In the publish job, check out the tagged commit with `persist-credentials: false`, then download the build artifacts and call [`publish-release`](../.github/actions/publish-release/action.yml) with `contents: write`. List each expected asset path on its own line relative to the repository root, since a glob can match an incomplete set of archives.
 
 ### Notify a Homebrew tap

@@ -19,10 +19,6 @@ on:
         description: Check out submodules
         type: boolean
         default: false
-    secrets:
-      CACHIX_AUTH_TOKEN:
-        description: Upload token for the `hakula` Cachix cache
-        required: false
 
 permissions:
   contents: read
@@ -50,8 +46,6 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
-        with:
-          cachix_auth_token: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       - name: Install dependencies
         run: |

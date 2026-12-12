@@ -7,9 +7,9 @@
   packages,
 }:
 {
-  cachix-pin = import ./cachix-pin {
+  niks3-pin = import ./niks3-pin {
     inherit dk;
-    inherit (packages) cachix-pin;
+    inherit (packages) niks3-pin;
   };
   workers = import ./workers {
     inherit dk;
