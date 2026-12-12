@@ -3,6 +3,7 @@
 # ==================================================================================================
 
 use std/assert
+use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../../scripts/workers.nu"
 const REPO = "example/site"
@@ -98,7 +99,7 @@ def run-workers [
       RUNNER_TEMP: $runner_temp
     } {
       if ($SCRIPT | path exists) {
-        ^$nu.current-exe --no-config-file $SCRIPT | complete
+        run-script $SCRIPT
       } else {
         ^workers | complete
       }

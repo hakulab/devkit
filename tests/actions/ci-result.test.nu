@@ -1,4 +1,5 @@
 use std/assert
+use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../.github/actions/ci-result/ci-result.nu"
 
@@ -31,7 +32,7 @@ def run-ci-result [
       GATE_ID: $gate_id
     } {
       if ($SCRIPT | path exists) {
-        ^$nu.current-exe $SCRIPT | complete
+        run-script $SCRIPT
       } else {
         ^ci-result | complete
       }

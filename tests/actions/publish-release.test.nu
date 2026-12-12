@@ -1,4 +1,5 @@
 use std/assert
+use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../.github/actions/publish-release/publish-release.nu"
 
@@ -31,7 +32,7 @@ def run-publish-release [
       do {
         cd $work_dir
         if ($SCRIPT | path exists) {
-          ^$nu.current-exe $SCRIPT | complete
+          run-script $SCRIPT
         } else {
           ^publish-release | complete
         }
