@@ -1,4 +1,9 @@
+# ==================================================================================================
+# niks3-pin Tests
+# ==================================================================================================
+
 use std/assert
+use std-rfc/str
 
 const SCRIPT = path self "../../../scripts/niks3-pin.nu"
 
@@ -8,12 +13,12 @@ def write-auth-script [
 ] {
   let path = ($env.TMPDIR | path join $name)
   let log_block = (
-    [
-      'if ($env.NIKS3_PIN_TEST_LOG? | default "" | is-not-empty) {'
-      '  $"({cmd: "auth"} | to json --raw)\n" | save --append $env.NIKS3_PIN_TEST_LOG'
-      '}'
-    ]
-    | str join "\n"
+    '
+    if ($env.NIKS3_PIN_TEST_LOG? | default "" | is-not-empty) {
+      $"({cmd: "auth"} | to json --raw)\n" | save --append $env.NIKS3_PIN_TEST_LOG
+    }
+    '
+    | str dedent
   )
   $"#!/usr/bin/env nu\n($log_block)\n($body)\n" | save --force $path
   ^chmod +x $path
@@ -176,17 +181,18 @@ def "test uses explicit server url and niks3 bin" [] {
 def "test fetches fresh token after each nix build for multiple pins" [] {
   let counter = ($env.TMPDIR | path join "auth-count")
   let counter_body = (
-    [
-      $"let counter = '($counter)'"
-      'let n = if ($counter | path exists) {'
-      '  (open --raw $counter | into int) + 1'
-      '} else {'
-      '  1'
-      '}'
-      '$"($n)" | save --force $counter'
-      'print ({token: $"test-oidc-token-($n)"} | to json --raw)'
-    ]
-    | str join "\n"
+    '
+    let counter = "__COUNTER__"
+    let n = if ($counter | path exists) {
+      (open --raw $counter | into int) + 1
+    } else {
+      1
+    }
+    $"($n)" | save --force $counter
+    print ({token: $"test-oidc-token-($n)"} | to json --raw)
+    '
+    | str dedent
+    | str replace "__COUNTER__" $counter
   )
   let auth_script = (write-auth-script "auth-counter.nu" $counter_body)
 

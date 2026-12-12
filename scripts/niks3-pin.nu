@@ -25,6 +25,7 @@ def fetch-auth-token [script: string]: nothing -> string {
   $token
 }
 
+# Build, push, and pin Nix store paths in niks3.
 def main [] {
   let raw_niks3_bin = ($env.NIKS3_BIN? | default "")
   let niks3_bin = if ($raw_niks3_bin | is-not-empty) { $raw_niks3_bin } else { "niks3" }
@@ -68,7 +69,7 @@ def main [] {
     let store_path = $paths.0
 
     let token = (fetch-auth-token $auth_token_script)
-    let token_file = (^mktemp --tmpdir "niks3-auth-token.XXXXXX" | str trim)
+    let token_file = (mktemp -t "niks3-auth-token.XXXXXX")
     try {
       ^chmod 600 $token_file
       $token | save --force $token_file
