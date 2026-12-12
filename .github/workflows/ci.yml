@@ -16,8 +16,9 @@ concurrency:
 jobs:
   nix:
     uses: $/.github/workflows/nix.yml
-    secrets:
-      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+    permissions:
+      contents: read
+      id-token: write
 
   result:
     name: CI Result

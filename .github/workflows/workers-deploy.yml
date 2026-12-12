@@ -46,12 +46,10 @@ on:
       CLOUDFLARE_ACCOUNT_ID:
         description: Cloudflare account that owns the Worker if Wrangler omits account_id
         required: false
-      CACHIX_AUTH_TOKEN:
-        description: Upload token for the `hakula` Cachix cache
-        required: false
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   deploy:
@@ -76,8 +74,6 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
-        with:
-          cachix_auth_token: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       - name: Download artifact
         if: ${{ inputs.artifact-name != '' }}

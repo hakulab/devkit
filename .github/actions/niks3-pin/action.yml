@@ -1,0 +1,30 @@
+name: Pin niks3 store paths
+description: Build flake outputs, push them to niks3, and pin each one
+
+inputs:
+  pins:
+    description: JSON object that maps each pin name to the flake output it pins
+    required: true
+  niks3_bin:
+    description: Path to the niks3 binary
+    required: true
+  auth_token_script:
+    description: Path to the script that prints the niks3 OIDC auth token JSON
+    required: true
+  server_url:
+    description: niks3 server URL
+    default: 'https://niks3.hakula.xyz'
+
+runs:
+  using: composite
+  steps:
+    - name: Pin store paths
+      shell: bash
+      env:
+        PINS: ${{ inputs.pins }}
+        NIKS3_BIN: ${{ inputs.niks3_bin }}
+        AUTH_TOKEN_SCRIPT: ${{ inputs.auth_token_script }}
+        SERVER_URL: ${{ inputs.server_url }}
+      run: |
+        action_root=$(cd "$GITHUB_ACTION_PATH/../../.." && pwd -P)
+        nix run "path:$action_root#niks3-pin"

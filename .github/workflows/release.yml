@@ -2,10 +2,6 @@ name: Release
 
 on:
   workflow_call:
-    secrets:
-      CACHIX_AUTH_TOKEN:
-        description: Token that pushes and pins the `hakula` Cachix cache
-        required: true
 
 permissions:
   contents: read
@@ -50,8 +46,9 @@ jobs:
   nix-cache:
     needs: tagged-ci
     uses: $/.github/workflows/nix-cache.yml
-    secrets:
-      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+    permissions:
+      contents: read
+      id-token: write
 
   publish:
     name: Publish GitHub Release

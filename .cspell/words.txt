@@ -27,6 +27,7 @@ minversion
 mktemp
 msrv
 mypy
+niks3
 nixfmt
 nixos
 nixpkgs

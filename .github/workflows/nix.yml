@@ -15,13 +15,10 @@ on:
         description: Check out submodules
         type: boolean
         default: false
-    secrets:
-      CACHIX_AUTH_TOKEN:
-        description: Upload token for the `hakula` Cachix cache
-        required: false
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   nix:
@@ -43,8 +40,6 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
-        with:
-          cachix_auth_token: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
       - name: Run flake check
         run: |

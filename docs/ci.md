@@ -23,9 +23,10 @@ concurrency:
 
 jobs:
   nix:
+    permissions:
+      contents: read
+      id-token: write
     uses: hakulab/devkit/.github/workflows/nix.yml@v6
-    secrets:
-      CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
   result:
     name: CI Result
@@ -50,11 +51,11 @@ When adding checks, keep both of these settings on the gate required by the [bra
 
 | Job                                                         | What belongs here                                   | Caller configuration                                                                                                  |
 | ----------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| [Nix](../.github/workflows/nix.yml)                         | Flake checks and shared hooks                       | Expose packages under `checks` and include `preCommit` in the default dev shell                                       |
+| [Nix](../.github/workflows/nix.yml)                         | Flake checks and shared hooks                       | Grant `id-token: write`, expose packages under `checks`, and include `preCommit` in the default dev shell             |
 | [Python](../.github/workflows/python.yml)                   | Python tests and coverage                           | Configure pytest in `pyproject.toml`                                                                                  |
 | [Node](../.github/workflows/node.yml)                       | Node tests and coverage                             | Define the package's `test` script                                                                                    |
 | [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, and optional MSRV checks     | Set `msrv: true` for the `msrv` shell or `all_features: true` to test all features                                    |
-| [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment        | Define `deploy` and pass `CLOUDFLARE_API_TOKEN` ([Workers](#deploy-a-cloudflare-worker))                              |
+| [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment        | Grant `id-token: write`, define `deploy`, and pass `CLOUDFLARE_API_TOKEN` ([Workers](#deploy-a-cloudflare-worker))    |
 | [Workers preview](../.github/workflows/workers-preview.yml) | Pull request Workers preview deployment and comment | Grant `pull-requests: write` and pass `CLOUDFLARE_API_TOKEN` ([Previews](#deploy-and-clean-up-pull-request-previews)) |
 | [Workers cleanup](../.github/workflows/workers-cleanup.yml) | Pull request Workers preview cleanup and comment    | Call on `pull_request: closed` with `pull-requests: write` ([Previews](#deploy-and-clean-up-pull-request-previews))   |
 | [Project job](#add-project-jobs)                            | Project builds, packaging, or native Windows checks | Use the project toolchain and upload artifacts a later job consumes                                                   |
@@ -72,23 +73,29 @@ Pass `submodules: true` if the build needs first-level submodules. Shared checko
 
 ### Cache builds
 
-All Nix and language jobs can read the public `hakula` Cachix cache. To publish builds from the default branch, pass `CACHIX_AUTH_TOKEN`.
+`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. It pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC when the calling job grants `id-token: write`. Callers of reusable workflows that declare `id-token: write` (`nix.yml`, `workers-deploy.yml`, `nix-cache.yml`, `release.yml`, and the language workflows) must grant that permission.
 
 ### Pin store paths
 
-To preserve a flake output through Cachix garbage collection, pin it from a checkout that contains it. Authenticate the Cachix client earlier in the job by passing `CACHIX_AUTH_TOKEN` to `setup-nix` as `cachix_auth_token`.
+To preserve a flake output through cache garbage collection, pin it from a checkout that contains it. If builds can finish out of order, check the current branch head before pinning so an older run cannot replace a newer pin.
+
+To pin outputs in `niks3`, grant `id-token: write` on the job, give the `setup-nix` step an `id`, and pass `steps.<id>.outputs.niks3_binary_dir` and `steps.<id>.outputs.niks3_auth_token_script` to `niks3-pin`.
 
 ```yaml
-- name: Pin critical store paths
+- name: Set up Nix
+  id: nix
+  uses: hakulab/devkit/.github/actions/setup-nix@v6
+
+- name: Pin critical store paths in niks3
   if: github.ref == 'refs/heads/main'
-  uses: hakulab/devkit/.github/actions/cachix-pin@v6
+  uses: hakulab/devkit/.github/actions/niks3-pin@v6
   with:
     pins: '{"my-tool-main-x86_64-linux": ".#default"}'
+    niks3_bin: ${{ steps.nix.outputs.niks3_binary_dir }}/niks3
+    auth_token_script: ${{ steps.nix.outputs.niks3_auth_token_script }}
 ```
 
-Pins retain their two latest revisions by default. Set `keep-revisions` to change the count or `keep-days` to expire each revision after a fixed number of days.
-
-If builds can finish out of order, check the current branch head before pinning so an older run cannot replace a newer pin. See the [`cachix-pin` inputs](../.github/actions/cachix-pin/action.yml).
+Set `server_url` to override the default `https://niks3.hakula.xyz`. See the [`niks3-pin` inputs](../.github/actions/niks3-pin/action.yml).
 
 ## Run Nix checks
 
@@ -115,7 +122,7 @@ Keep a published package in `checks` when Renovate maintains its fixed-output ha
 
 ## Language jobs
 
-Use a language job for checks that the Nix job does not already cover, and list it in `CI Result`'s `needs`. The calling job must grant `id-token: write` for Codecov OIDC even with `coverage: false`, because the reusable workflow declares that permission on the job. Use the same call pattern for Node and Rust.
+Use a language job for checks that the Nix job does not already cover, and list it in `CI Result`'s `needs`. The calling job must grant `id-token: write` for `niks3` cache pushes and Codecov OIDC even with `coverage: false`, because each language workflow declares that permission. Use the same call pattern for Node and Rust.
 
 Give native cold builds the full default GitHub job timeout and pass `--print-build-logs` the first time a job enters a dev shell. For Rust, build the shell before restoring the Cargo cache so progress stays visible during toolchain discovery.
 
@@ -127,8 +134,6 @@ python:
     contents: read
     id-token: write
   uses: hakulab/devkit/.github/workflows/python.yml@v6
-  secrets:
-    CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
 ```
 
 Configure the [uv interpreter](hooks.md#declare-uv) and pytest in `pyproject.toml`. To upload coverage, add `pytest-cov` to the `dev` group and name the measured package in `source`, because a bare `--cov` can miss modules that no test imports and include unrelated packages on `PYTHONPATH`.
@@ -230,6 +235,7 @@ A Worker with a `deploy` package script can call [`workers-deploy.yml`](../.gith
 deploy:
   permissions:
     contents: read
+    id-token: write
   uses: hakulab/devkit/.github/workflows/workers-deploy.yml@v6
   secrets:
     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

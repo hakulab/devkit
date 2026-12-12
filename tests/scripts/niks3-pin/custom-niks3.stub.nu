@@ -1,15 +1,11 @@
+#!/usr/bin/env nu
+
 # ==================================================================================================
-# Cachix Pin Check
+# custom-niks3 Stub
 # ==================================================================================================
 
-{
-  dk,
-  cachix-pin,
-}:
-
-dk.nuTests {
-  src = ./.;
-  runtimeInputs = [
-    cachix-pin
-  ];
+def --wrapped main [...args: string] {
+  with-env {NIKS3_STUB_NAME: "custom-niks3"} {
+    ^($env.NU_TEST_STUBS | path join "niks3") ...$args
+  }
 }
