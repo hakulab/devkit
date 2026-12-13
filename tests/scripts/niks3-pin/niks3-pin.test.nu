@@ -163,6 +163,33 @@ def "test uses explicit server url and niks3 bin" [] {
   assert equal $pin_call.env_token_file $token_file
 }
 
+def "test runs auth token script command with arguments" [] {
+  let token = "test-oidc-token-from-command"
+  let auth_script = ($env.TMPDIR | path join "fetch-token.nu")
+  'def main [token: string] { print ({token: $token} | to json --raw) }'
+  | save --force $auth_script
+
+  let out = (
+    run-niks3-pin {app-main: ".#default"}
+      --auth-token-script $"($nu.current-exe) --no-config-file ($auth_script) ($token)"
+  )
+
+  assert equal $out.result.exit_code 0 $out.result.stderr
+  assert equal $out.result.stderr ""
+  assert equal ($out.calls | get cmd) ["nix" "niks3" "niks3"]
+
+  let push_call = $out.calls.1
+  let pin_call = $out.calls.2
+  let token_file = $push_call.flag_token_file
+
+  assert ($token_file | is-not-empty)
+  assert equal $push_call.token_content $token
+  assert equal $pin_call.token_content $token
+  assert equal $pin_call.env_token_file $token_file
+  assert (not ($token_file | path exists))
+  assert equal (remaining-token-files) []
+}
+
 def "test fetches fresh token after each nix build for multiple pins" [] {
   let counter = ($env.TMPDIR | path join "auth-count")
 

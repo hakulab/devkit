@@ -5,7 +5,7 @@
 # ==================================================================================================
 
 def fetch-auth-token [script: string]: nothing -> string {
-  let token_output = (^$script | complete)
+  let token_output = (^sh -c $script | complete)
   if $token_output.exit_code != 0 {
     print -e "Failed to obtain niks3 auth token."
     exit 1

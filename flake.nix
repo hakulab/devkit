@@ -155,6 +155,7 @@
             pkgs.gh
           ];
           niks3-pin = nuScript "niks3-pin" [
+            pkgs.bash
             pkgs.coreutils
           ];
           workers = nuScript "workers" [
