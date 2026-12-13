@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [7.0.1] - 2026-12-13
+
+### Fixed
+
+- _(niks3-pin)_ `niks3-pin` now executes `AUTH_TOKEN_SCRIPT` through `sh -c` with `bash` included in `packages.niks3-pin`'s runtime inputs, so shell command strings with arguments exported by `Mic92/niks3-action@v1` (such as `node <script>`) no longer fail to spawn when fetching OIDC auth tokens. ([#183](https://github.com/hakulab/devkit/pull/183))
+
+[7.0.1]: https://github.com/hakulab/devkit/compare/v7.0.0...v7.0.1
+
 ## [7.0.0] - 2026-12-12
 
 ### Breaking changes
