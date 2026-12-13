@@ -9,7 +9,7 @@ inputs:
     description: Path to the niks3 binary
     required: true
   auth_token_script:
-    description: Path to the script that prints the niks3 OIDC auth token JSON
+    description: Shell command that prints the niks3 OIDC auth token JSON
     required: true
   server_url:
     description: niks3 server URL
