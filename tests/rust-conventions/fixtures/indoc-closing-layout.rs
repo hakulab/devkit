@@ -11,11 +11,9 @@ fn invalid_closing_layouts(buf: &mut String) {
     "#
     };
 
-    _ = writedoc! {
-        buf,
-        r##"
-            hello
-        "##
+    _ = writedoc! {buf, r##"
+        hello
+    "##
     };
 
     _ = indoc! {r"
@@ -31,8 +29,7 @@ fn invalid_closing_layouts(buf: &mut String) {
         hello
         world"#};
 
-    _ = writedoc! {
-        buf,
-        r##"hello
+    _ = writedoc! {buf, r##"
+        hello
         world"##};
 }

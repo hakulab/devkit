@@ -35,11 +35,9 @@ mod tests {
         _ = formatdoc! {r#"
             hello {name}
         "#};
-        _ = writedoc! {
-            buf,
-            r##"
-                hello
-            "##};
+        _ = writedoc! {buf, r##"
+            hello
+        "##};
 
         _ = indoc! {"
             hello
