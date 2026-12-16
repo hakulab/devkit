@@ -56,7 +56,7 @@ def "test flags function-scoped-use" [] {
 }
 
 def "test flags indoc-closing-layout" [] {
-  assert-rule "indoc-closing-layout" 7
+  assert-rule "indoc-closing-layout" 9
 }
 
 def "test flags indoc-qualified-macro" [] {
