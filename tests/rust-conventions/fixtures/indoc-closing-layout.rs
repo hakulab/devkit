@@ -1,40 +1,38 @@
 use indoc::{formatdoc, indoc, writedoc};
 
-fn sink<T>(_: T) {}
-
 fn invalid_closing_layouts(buf: &mut String) {
-    sink(indoc! {"
+    _ = indoc! {"
         hello
     "
-    });
+    };
 
-    sink(formatdoc! {r#"
+    _ = formatdoc! {r#"
         hello
     "#
-    });
+    };
 
-    sink(writedoc! {
+    _ = writedoc! {
         buf,
         r##"
             hello
         "##
-    });
+    };
 
-    sink(indoc! {r"
+    _ = indoc! {r"
         hello
     "
-    });
+    };
 
-    sink(indoc! {"
+    _ = indoc! {"
         hello
-        world"});
+        world"};
 
-    sink(formatdoc! {r#"
+    _ = formatdoc! {r#"
         hello
-        world"#});
+        world"#};
 
-    sink(writedoc! {
+    _ = writedoc! {
         buf,
         r##"hello
-        world"##});
+        world"##};
 }

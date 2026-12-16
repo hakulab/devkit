@@ -1,6 +1,8 @@
 use indoc::{formatdoc, indoc, writedoc};
 use std::io;
 
+const _: () = ();
+
 mod helpers {
     use std::fmt;
 
@@ -12,86 +14,92 @@ mod tests {
     use super::*;
     use std::collections::HashMap;
 
-    fn sink<T>(_: T) {}
+    fn valid_cases(name: &str, buf: &mut String, text: &str, pair: (u8, u8)) {
+        _ = HashMap::<&str, &str>::new();
+        _ = io::ErrorKind::Other;
 
-    fn valid_cases(name: &str, buf: &mut String, text: &str) {
-        sink(HashMap::<&str, &str>::new());
-        sink(io::ErrorKind::Other);
+        let _guard = 0usize;
+        let (a, _) = pair;
+        _ = a;
+        let _: usize = 0;
 
         mod inline_mod {
             use std::path::Path;
             pub fn _p(_: &Path) {}
         }
 
-        sink(indoc! {"
+        _ = indoc! {"
             hello
             world
-        "});
-        sink(formatdoc! {r#"
+        "};
+        _ = formatdoc! {r#"
             hello {name}
-        "#});
-        sink(writedoc! {
+        "#};
+        _ = writedoc! {
             buf,
             r##"
                 hello
-            "##});
+            "##};
 
-        sink(indoc! {"
+        _ = indoc! {"
             hello
             world"
-        });
-        sink(formatdoc! {r#"
+        };
+        _ = formatdoc! {r#"
             hello
             {name}"#
-        });
+        };
 
-        sink(formatdoc! {
+        _ = formatdoc! {
             "
                 hello {}
             ",
             name,
-        });
-        sink(writedoc! {
+        };
+        _ = writedoc! {
             buf,
             "
                 hello {}
             ",
             name,
-        });
+        };
 
-        sink(indoc! { "hello" });
-        sink(indoc! {"foo"});
-        sink(indoc! { "" });
-        sink(indoc! { r#""# });
-        sink(indoc! {r#"
+        _ = indoc! { "hello" };
+        _ = indoc! {"foo"};
+        _ = indoc! { "" };
+        _ = indoc! { r#""# };
+        _ = indoc! {r#"
             "
             hello
-        "#});
+        "#};
 
-        sink(indoc! { "hello" }.trim_end_matches(' '));
-        sink(indoc! { "hello" }.trim_end());
-        sink(text.trim_end_matches('\n'));
-        sink(text.trim_ascii_end());
+        _ = indoc! { "hello" }.trim_end_matches(' ');
+        _ = indoc! { "hello" }.trim_end();
+        _ = text.trim_end_matches('\n');
+        _ = text.trim_ascii_end();
 
         // ast-grep-ignore: rust-function-scoped-use
         use std::time::Duration;
-        sink(Duration::ZERO);
+        _ = Duration::ZERO;
 
         // ast-grep-ignore: rust-indoc-closing-layout
-        sink(indoc! {"
+        _ = indoc! {"
             hello
         "
-        });
+        };
 
         // ast-grep-ignore: rust-indoc-closing-layout
-        sink(indoc! {"
+        _ = indoc! {"
             hello
-            world"});
+            world"};
 
         // ast-grep-ignore: rust-indoc-trim-newline
-        sink(indoc! { "hello" }.trim_end_matches('\n'));
+        _ = indoc! { "hello" }.trim_end_matches('\n');
 
         // ast-grep-ignore: rust-indoc-qualified-macro
-        sink(indoc::indoc! { "hello" });
+        _ = indoc::indoc! { "hello" };
+
+        // ast-grep-ignore: rust-let-underscore
+        let _ = 0;
     }
 }
