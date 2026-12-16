@@ -60,7 +60,9 @@ mod tests {
         };
 
         let _ = indoc! { "hello" };
+        let _ = indoc! {"foo"};
         let _ = indoc! { "" };
+        let _ = indoc! { r#""# };
         let _ = indoc! {
             r#"
                 "
@@ -76,12 +78,17 @@ mod tests {
         use std::time::Duration;
         let _ = Duration::ZERO;
 
-        // ast-grep-ignore: rust-indoc-split-closing
+        // ast-grep-ignore: rust-indoc-closing-layout
         let _ = indoc! {
             "
                 hello
             "
         };
+
+        // ast-grep-ignore: rust-indoc-closing-layout
+        let _ = indoc! {
+            "hello
+            world"};
 
         // ast-grep-ignore: rust-indoc-trim-newline
         let _ = indoc! { "hello" }.trim_end_matches('\n');

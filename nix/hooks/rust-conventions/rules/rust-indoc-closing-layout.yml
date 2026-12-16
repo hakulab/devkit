@@ -1,0 +1,17 @@
+id: rust-indoc-closing-layout
+language: Rust
+severity: error
+message: >-
+  Put `"}` / `"#}` together on the base-indented line to keep the trailing newline, or put the
+  closing quote at the end of the last content line with `}` on the next line to omit it.
+rule:
+  kind: macro_invocation
+  all:
+    - has:
+        field: macro
+        regex: '^((::)?indoc::)?(indoc|formatdoc|writedoc)$'
+    - has:
+        kind: token_tree
+        any:
+          - regex: '\r?\n[ \t]*"#*[ \t]*\r?\n[ \t]*\}$'
+          - regex: '\r?\n[^\r\n]*[^ \t\r\n][ \t]*"#*[ \t]*\}$'

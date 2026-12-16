@@ -61,8 +61,8 @@ pkgs.runCommand "rust-conventions"
     }
 
     expect_rule function-scoped-use 6
+    expect_rule indoc-closing-layout 7
     expect_rule indoc-qualified-macro 4
-    expect_rule indoc-split-closing 4
     expect_rule indoc-trim-newline 6
 
     touch "$out"

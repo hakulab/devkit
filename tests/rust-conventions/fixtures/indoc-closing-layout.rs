@@ -1,6 +1,6 @@
 use indoc::{formatdoc, indoc, writedoc};
 
-fn split_closing(buf: &mut String) {
+fn invalid_closing_layouts(buf: &mut String) {
     let _ = indoc! {
         "
             hello
@@ -25,4 +25,17 @@ fn split_closing(buf: &mut String) {
             hello
         "
     };
+
+    let _ = indoc! {
+        "hello
+        world"};
+
+    let _ = formatdoc! {
+        r#"hello
+        world"#};
+
+    let _ = writedoc! {
+        buf,
+        r##"hello
+        world"##};
 }
