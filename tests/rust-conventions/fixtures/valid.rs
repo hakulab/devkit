@@ -12,88 +12,86 @@ mod tests {
     use super::*;
     use std::collections::HashMap;
 
+    fn sink<T>(_: T) {}
+
     fn valid_cases(name: &str, buf: &mut String, text: &str) {
-        let _map: HashMap<&str, &str> = HashMap::new();
-        let _ = io::ErrorKind::Other;
+        sink(HashMap::<&str, &str>::new());
+        sink(io::ErrorKind::Other);
 
         mod inline_mod {
             use std::path::Path;
             pub fn _p(_: &Path) {}
         }
 
-        let _ = indoc! {
-            "
-                hello
-                world
-            "};
-        let _ = formatdoc! {
-            r#"
-                hello {name}
-            "#};
-        let _ = writedoc! {
+        sink(indoc! {"
+            hello
+            world
+        "});
+        sink(formatdoc! {r#"
+            hello {name}
+        "#});
+        sink(writedoc! {
             buf,
             r##"
                 hello
-            "##};
+            "##});
 
-        let _ = indoc! {
-            "hello
+        sink(indoc! {"
+            hello
             world"
-        };
-        let _ = formatdoc! {
-            r#"hello
+        });
+        sink(formatdoc! {r#"
+            hello
             {name}"#
-        };
+        });
 
-        let _ = formatdoc! {
+        sink(formatdoc! {
             "
                 hello {}
             ",
             name,
-        };
-        let _ = writedoc! {
+        });
+        sink(writedoc! {
             buf,
             "
                 hello {}
             ",
             name,
-        };
+        });
 
-        let _ = indoc! { "hello" };
-        let _ = indoc! {"foo"};
-        let _ = indoc! { "" };
-        let _ = indoc! { r#""# };
-        let _ = indoc! {
-            r#"
-                "
-                hello
-            "#};
+        sink(indoc! { "hello" });
+        sink(indoc! {"foo"});
+        sink(indoc! { "" });
+        sink(indoc! { r#""# });
+        sink(indoc! {r#"
+            "
+            hello
+        "#});
 
-        let _ = indoc! { "hello" }.trim_end_matches(' ');
-        let _ = indoc! { "hello" }.trim_end();
-        let _ = text.trim_end_matches('\n');
-        let _ = text.trim_ascii_end();
+        sink(indoc! { "hello" }.trim_end_matches(' '));
+        sink(indoc! { "hello" }.trim_end());
+        sink(text.trim_end_matches('\n'));
+        sink(text.trim_ascii_end());
 
         // ast-grep-ignore: rust-function-scoped-use
         use std::time::Duration;
-        let _ = Duration::ZERO;
+        sink(Duration::ZERO);
 
         // ast-grep-ignore: rust-indoc-closing-layout
-        let _ = indoc! {
-            "
-                hello
-            "
-        };
+        sink(indoc! {"
+            hello
+        "
+        });
 
         // ast-grep-ignore: rust-indoc-closing-layout
-        let _ = indoc! {
-            "hello
-            world"};
+        sink(indoc! {"
+            hello
+            world"});
 
         // ast-grep-ignore: rust-indoc-trim-newline
-        let _ = indoc! { "hello" }.trim_end_matches('\n');
+        sink(indoc! { "hello" }.trim_end_matches('\n'));
 
         // ast-grep-ignore: rust-indoc-qualified-macro
-        let _ = indoc::indoc! { "hello" };
+        sink(indoc::indoc! { "hello" });
     }
 }

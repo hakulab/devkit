@@ -1,27 +1,29 @@
+fn sink<T>(_: T) {}
+
 fn in_fn() {
     use std::io;
-    let _ = io::ErrorKind::Other;
+    sink(io::ErrorKind::Other);
 
-    let _ = || {
+    sink(|| {
         use std::fmt;
-        let _ = fmt::Error;
-    };
+        sink(fmt::Error);
+    });
 
     if true {
         use std::path::Path;
-        let _ = Path::new(".");
+        sink(Path::new("."));
     }
 
     match 0 {
         _ => {
             use std::time::Duration;
-            let _ = Duration::ZERO;
+            sink(Duration::ZERO);
         }
     }
 
     for _ in 0..1 {
         use std::sync::Arc;
-        let _ = Arc::new(());
+        sink(Arc::new(()));
     }
 }
 
@@ -31,6 +33,6 @@ mod tests {
 
     fn in_test_fn() {
         use std::collections::HashSet;
-        let _: HashSet<()> = HashSet::new();
+        sink(HashSet::<()>::new());
     }
 }

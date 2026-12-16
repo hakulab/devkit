@@ -1,6 +1,8 @@
+fn sink<T>(_: T) {}
+
 fn qualified_macros(buf: &mut String) {
-    let _ = indoc::indoc! { "hello" };
-    let _ = indoc::formatdoc! { "hello" };
-    let _ = indoc::writedoc! { buf, "hello" };
-    let _ = ::indoc::indoc!("hello");
+    sink(indoc::indoc! { "hello" });
+    sink(indoc::formatdoc! { "hello" });
+    sink(indoc::writedoc! { buf, "hello" });
+    sink(::indoc::indoc!("hello"));
 }
