@@ -42,27 +42,28 @@ pkgs.runCommand "rust-conventions"
 
     expect_rule() {
       local name="$1"
-      local fixture="$2"
-      local rule="$3"
-      local expected="$4"
+      local expected="$2"
+      local fixture="${./fixtures}/$name.rs"
+      local rule="rust-$name"
       local output
       if output=$(run_case "$name" "$fixture" 2>&1); then
         echo "expected $name to fail with $rule, but hook passed" >&2
         exit 1
       fi
-      local count
+      local count total
       count=$(grep -cF "error[$rule]:" <<<"$output" || true)
-      if [[ "$count" -ne "$expected" ]]; then
-        echo "expected $expected matches of $rule in $name, got $count" >&2
+      total=$(grep -cE '^[[:space:]]*error\[' <<<"$output" || true)
+      if [[ "$count" -ne "$expected" || "$total" -ne "$expected" ]]; then
+        echo "expected $expected matches of $rule in $name, got $count/$total" >&2
         echo "$output" >&2
         exit 1
       fi
     }
 
-    expect_rule function-scoped-use ${./fixtures/function-scoped-use.rs} rust-function-scoped-use 6
-    expect_rule indoc-split-closing ${./fixtures/indoc-split-closing.rs} rust-indoc-split-closing 4
-    expect_rule indoc-trim-newline ${./fixtures/indoc-trim-newline.rs} rust-indoc-trim-newline 6
-    expect_rule indoc-qualified-macro ${./fixtures/indoc-qualified-macro.rs} rust-indoc-qualified-macro 4
+    expect_rule function-scoped-use 6
+    expect_rule indoc-qualified-macro 4
+    expect_rule indoc-split-closing 4
+    expect_rule indoc-trim-newline 6
 
     touch "$out"
   ''

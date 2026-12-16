@@ -113,7 +113,7 @@ hooks = {
 
 Set Cargo flags in `hooks.clippy.settings` and lint levels in `Cargo.toml` `[lints]`. clippy runs with `--locked --all-targets`, so commit `Cargo.lock` or replace `settings.extraArgs`.
 
-Enable `rust-conventions` to run the shared [ast-grep rules](../nix/hooks/rust-conventions/rules/) against Rust files (`rust-function-scoped-use`, `rust-indoc-split-closing`, `rust-indoc-trim-newline`, and `rust-indoc-qualified-macro`). Suppress an intentional exception inline with `// ast-grep-ignore: <rule-id>`.
+Enable `rust-conventions` to run the shared [ast-grep rules](../nix/hooks/rust-conventions/rules/) against Rust files. Suppress an intentional exception inline with `// ast-grep-ignore: <rule-id>`.
 
 ### Check shell files
 
