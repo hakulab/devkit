@@ -9,12 +9,17 @@ use test-runner.testlib.nu [run-script]
 const SCRIPT = path self "audit.testlib.nu"
 
 def "test list is offline and leaves row closures lazy" [] {
-  let results = (with-env {PIN_CASE: "list", PATH: []} {
-    [
-      (run-script $SCRIPT list)
-      (run-script $SCRIPT list --footer "See the project guide.")
-    ]
-  })
+  let results = (
+    with-env {
+      PIN_CASE: "list"
+      PATH: []
+    } {
+      [
+        (run-script $SCRIPT list)
+        (run-script $SCRIPT list --footer "See the project guide.")
+      ]
+    }
+  )
 
   let listing = (
     "
@@ -54,16 +59,48 @@ def "test list is offline and leaves row closures lazy" [] {
 
 def "test check derives exit code from outcomes and diagnoses incomplete groups" [] {
   let cases = [
-    [name code summary label warnings];
-    ["current" 0 "0 stale, 0 unknown." "tracks channel 1.0 to 2.0" []]
-    ["stale" 1 "1 stale, 0 unknown." "pin superseded" []]
-    [
-      "mixed" 2 "1 stale, 2 unknown." "UNKNOWN"
-      ["cannot read missing version" "failed: upstream unavailable"]
-    ]
-    ["blank" 2 "0 stale, 1 unknown." "UNKNOWN" ["sample: no value found"]]
-    ["github" 2 "0 stale, 1 unknown." "UNKNOWN" ["sample: gh: Service unavailable (HTTP 503)"]]
-    ["empty" 2 "0 stale, 1 unknown." "UNKNOWN" ["Packages: no pins matched"]]
+    {
+      name: "current"
+      code: 0
+      summary: "0 stale, 0 unknown."
+      label: "tracks channel 1.0 to 2.0"
+      warnings: []
+    }
+    {
+      name: "stale"
+      code: 1
+      summary: "1 stale, 0 unknown."
+      label: "pin superseded"
+      warnings: []
+    }
+    {
+      name: "mixed"
+      code: 2
+      summary: "1 stale, 2 unknown."
+      label: "UNKNOWN"
+      warnings: ["cannot read missing version" "failed: upstream unavailable"]
+    }
+    {
+      name: "blank"
+      code: 2
+      summary: "0 stale, 1 unknown."
+      label: "UNKNOWN"
+      warnings: ["sample: no value found"]
+    }
+    {
+      name: "github"
+      code: 2
+      summary: "0 stale, 1 unknown."
+      label: "UNKNOWN"
+      warnings: ["sample: gh: Service unavailable (HTTP 503)"]
+    }
+    {
+      name: "empty"
+      code: 2
+      summary: "0 stale, 1 unknown."
+      label: "UNKNOWN"
+      warnings: ["Packages: no pins matched"]
+    }
   ]
 
   for case in $cases {

@@ -5,8 +5,8 @@
 # Whether the left version is at or above the right one. The release core compares first, and a
 # final release ranks above the same core's pre-release.
 export def version-at-least [left: string, right: string]: nothing -> bool {
-  let left_core = ($left | split row "-" | first | str replace -r "^v" "")
-  let right_core = ($right | split row "-" | first | str replace -r "^v" "")
+  let left_core = ($left | split row "-" | first | str replace --regex '^v' "")
+  let right_core = ($right | split row "-" | first | str replace --regex '^v' "")
   let left_suffix = ($left | split row "-" | skip 1 | str join "-")
   let right_suffix = ($right | split row "-" | skip 1 | str join "-")
 

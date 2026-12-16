@@ -12,7 +12,8 @@ def run-tagged-ci [
   --sha: string = "abc1234"
   --ref-name: string = "v1.2.3"
 ] {
-  let responses_dir = ($env.TMPDIR | path join "responses")
+  let run_dir = (mktemp --directory --tmpdir-path $env.TMPDIR)
+  let responses_dir = ($run_dir | path join "responses")
   mkdir $responses_dir
   for entry in ($responses | enumerate) {
     let index = $entry.index + 1
@@ -21,12 +22,13 @@ def run-tagged-ci [
     | save ($responses_dir | path join $"($index).json")
   }
 
-  let log = ($env.TMPDIR | path join "gh.jsonl")
+  let log = ($run_dir | path join "gh.jsonl")
   let path = ($env.PATH | prepend $env.NU_TEST_STUBS)
 
   let result = (
     with-env {
       PATH: $path
+      TMPDIR: $run_dir
       STUB_GH_LOG: $log
       STUB_GH_RESPONSES_DIR: $responses_dir
       GITHUB_REPOSITORY: "hakulab/example"
@@ -70,7 +72,10 @@ def "test succeeds when a push run passed" [] {
   ]
   let out = (
     run-tagged-ci [
-      {exit_code: 0, stdout: ($pages | to json)}
+      {
+        exit_code: 0
+        stdout: ($pages | to json)
+      }
     ]
   )
 
@@ -122,8 +127,14 @@ def "test polls while a dispatched run is in progress then succeeds" [] {
   ]
   let out = (
     run-tagged-ci [
-      {exit_code: 0, stdout: ($running | to json)}
-      {exit_code: 0, stdout: ($passed | to json)}
+      {
+        exit_code: 0
+        stdout: ($running | to json)
+      }
+      {
+        exit_code: 0
+        stdout: ($passed | to json)
+      }
     ]
   )
 
@@ -156,7 +167,10 @@ def "test ignores pull request runs and fails when no qualifying run passed" [] 
   ]
   let out = (
     run-tagged-ci [
-      {exit_code: 0, stdout: ($pages | to json)}
+      {
+        exit_code: 0
+        stdout: ($pages | to json)
+      }
     ]
   )
 
@@ -179,7 +193,11 @@ def "test ignores pull request runs and fails when no qualifying run passed" [] 
 def "test reports an error when gh api fails" [] {
   let out = (
     run-tagged-ci [
-      {exit_code: 1, stdout: "", stderr: "HTTP 404\n"}
+      {
+        exit_code: 1
+        stdout: ""
+        stderr: "HTTP 404\n"
+      }
     ]
   )
 
@@ -194,5 +212,54 @@ def "test reports an error when gh api fails" [] {
     exit_code: 1
     stdout: $"($expected)\n"
     stderr: "HTTP 404\n"
+  }
+}
+
+def "test reports an error when gh api returns invalid or empty json" [] {
+  let expected = (
+    [
+      "::error::Could not read the runs of .github/workflows/ci.yml,"
+      "which tagged-ci waits for."
+    ]
+    | str join " "
+  )
+  let cases = [
+    {
+      name: "empty stdout"
+      stdout: ""
+    }
+    {
+      name: "null json"
+      stdout: "null"
+    }
+    {
+      name: "plain text"
+      stdout: "not json"
+    }
+    {
+      name: "unexpected object"
+      stdout: "{}"
+    }
+    {
+      name: "page missing workflow_runs"
+      stdout: "[{}]"
+    }
+  ]
+
+  for case in $cases {
+    let out = (
+      run-tagged-ci [
+        {
+          exit_code: 0
+          stdout: $case.stdout
+        }
+      ]
+    )
+
+    assert equal $out.result {
+      exit_code: 1
+      stdout: $"($expected)\n"
+      stderr: ""
+    } $case.name
   }
 }

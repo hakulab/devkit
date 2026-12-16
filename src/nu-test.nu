@@ -4,11 +4,15 @@
 # Nushell Test Runner
 # ==================================================================================================
 
-# Nushell does not export its `NU_LIB_DIRS` list to a child, so each child gets it as a string, which
-# a test's own `nu` and `nu-check` processes inherit too.
+# Nushell does not export its `NU_LIB_DIRS` list to a child, so each child gets it as a string,
+# which a test's own `nu` and `nu-check` processes inherit too.
 def nu-run [file: string, body: string, tmp: string, stubs: string]: nothing -> record {
   let lib_dirs = ($env.NU_LIB_DIRS | str join (char esep))
-  with-env {TMPDIR: $tmp, NU_TEST_STUBS: $stubs, NU_LIB_DIRS: $lib_dirs} {
+  with-env {
+    TMPDIR: $tmp
+    NU_TEST_STUBS: $stubs
+    NU_LIB_DIRS: $lib_dirs
+  } {
     (
       ^$nu.current-exe
         --no-config-file
@@ -86,14 +90,13 @@ def plan-file [file: string]: nothing -> record {
             let message = (
               "A test name may hold only letters, digits, and `,.:-`, separated by single spaces."
             )
-            [(load-failure $file {
+            load-failure $file {
               exit_code: 1
               stdout: ""
               stderr: $"($name): ($message)"
-            })]
+            }
           }
         }
-        | flatten
       } else {
         let message = "A test file must not print to stdout or exit while it loads."
         [(load-failure $file ($found | update stderr { $in + $message }))]

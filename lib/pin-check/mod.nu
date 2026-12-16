@@ -129,24 +129,22 @@ def resolve-row [row: record]: nothing -> record {
   }
 }
 
-def resolve-group [group: record]: nothing -> record {
-  let rows = if ($group.pins | is-empty) {
-    warn $group.title "no pins matched"
-    [
-      {
-        pin: $group.title
-        pinned: "?"
-        upstream: "?"
-        status: "UNKNOWN"
-        outcome: "unknown"
-      }
-    ]
+def resolve-work-item [item: record]: nothing -> record {
+  let row = if ($item.row? != null) {
+    resolve-row $item.row
   } else {
-    $group.pins | par-each --keep-order {|row| resolve-row $row }
+    warn $item.empty_title "no pins matched"
+    {
+      pin: $item.empty_title
+      pinned: "?"
+      upstream: "?"
+      status: "UNKNOWN"
+      outcome: "unknown"
+    }
   }
   {
-    title: $group.title
-    rows: $rows
+    group_index: $item.group_index
+    row: $row
   }
 }
 
@@ -154,13 +152,53 @@ def resolve-group [group: record]: nothing -> record {
 export def check [registry: closure] {
   require-gh
 
-  let groups = (do $registry | par-each --keep-order {|group| resolve-group $group })
+  let registry_groups = (do $registry | enumerate)
+  let work = (
+    $registry_groups
+    | each {|entry|
+      let group = $entry.item
+      if ($group.pins | is-empty) {
+        [
+          {
+            group_index: $entry.index
+            empty_title: $group.title
+          }
+        ]
+      } else {
+        $group.pins
+        | each {|row|
+          {
+            group_index: $entry.index
+            row: $row
+          }
+        }
+      }
+    }
+    | flatten
+  )
+
+  let resolved = ($work | par-each --keep-order {|item| resolve-work-item $item })
+  let groups = (
+    $registry_groups
+    | each {|entry|
+      let rows = (
+        $resolved
+        | where group_index == $entry.index
+        | get row
+      )
+      {
+        title: $entry.item.title
+        rows: $rows
+      }
+    }
+  )
+
   for group in $groups {
     print ""
     print $group.title
     print ($group.rows | reject outcome | table)
   }
-  let rows = ($groups | each {|group| $group.rows } | flatten)
+  let rows = ($resolved | each {|item| $item.row })
   let stale = ($rows | where outcome == "stale" | length)
   let unknown = ($rows | where outcome == "unknown" | length)
 

@@ -73,43 +73,55 @@ def deploy [] {
 
 def preview [number: int, sha: string, cleanup: bool] {
   let name = $"pr-($number)"
-  $env.WRANGLER_OUTPUT_FILE_PATH = mktemp --tmpdir-path $env.RUNNER_TEMP
-  let output = $env.WRANGLER_OUTPUT_FILE_PATH
+  let output = (mktemp --tmpdir-path $env.RUNNER_TEMP)
 
-  if $cleanup {
-    let result = (
-      run-pnpm [["exec" "wrangler" "preview" "delete" "--name" $name "--skip-confirmation"]]
-      | complete
-    )
-    print --no-newline $result.stdout
-    print --stderr --no-newline $result.stderr
+  let record = try {
+    with-env {WRANGLER_OUTPUT_FILE_PATH: $output} {
+      if $cleanup {
+        let result = (
+          run-pnpm [
+            ["exec" "wrangler" "preview" "delete" "--name" $name "--skip-confirmation"]
+          ]
+          | complete
+        )
+        print --no-newline $result.stdout
+        print --stderr --no-newline $result.stderr
 
-    if $result.exit_code != 0 {
-      # Cloudflare API error 10025 means the preview is already absent.
-      let failures = (
+        if $result.exit_code != 0 {
+          # Cloudflare API error 10025 means the preview is already absent.
+          let failures = (
+            open --raw $output
+            | from json --objects
+            | where type == "command-failed"
+          )
+
+          if ($failures | get -o code) != [10025] {
+            rm --force $output
+            exit $result.exit_code
+          }
+        }
+
+        null
+      } else {
+        run-pnpm [
+          ["exec" "wrangler" "preview" "--name" $name "--message" $"PR #($number) @ ($sha)"]
+        ]
+
         open --raw $output
         | from json --objects
-        | where type == "command-failed"
-      )
-
-      if ($failures | get -o code) != [10025] {
-        exit $result.exit_code
+        | where type == "preview"
+        | last
       }
     }
+  } catch {|err|
+    rm --force $output
+    error make $err.raw
+  }
+  rm --force $output
 
-    rm $output
+  if $cleanup {
     return {}
   }
-
-  run-pnpm [["exec" "wrangler" "preview" "--name" $name "--message" $"PR #($number) @ ($sha)"]]
-
-  let record = (
-    open --raw $output
-    | from json --objects
-    | where type == "preview"
-    | last
-  )
-  rm $output
 
   let preview_url = $record.preview_urls.0
   let deployment_url = $record.deployment_urls.0
