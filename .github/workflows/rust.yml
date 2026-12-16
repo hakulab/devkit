@@ -41,9 +41,12 @@ jobs:
       matrix:
         os: >-
           ${{ fromJSON(
-            (inputs.macos == 'always' ||
-              (inputs.macos == 'non-pr' && github.event_name != 'pull_request')) &&
-            '["Linux", "macOS"]' || '["Linux"]'
+            (
+              inputs.macos == 'always' ||
+              (inputs.macos == 'non-pr' && github.event_name != 'pull_request')
+            ) &&
+            '["Linux", "macOS"]' ||
+            '["Linux"]'
           ) }}
 
     steps:
