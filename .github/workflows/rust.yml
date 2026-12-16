@@ -12,9 +12,9 @@ on:
         type: boolean
         default: true
       macos:
-        description: Also run the macOS leg
-        type: boolean
-        default: true
+        description: When to run the macOS leg (`always`, `non-pr`, or `never`)
+        type: string
+        default: 'non-pr'
       msrv:
         description: Also check the MSRV in the `msrv` dev shell
         type: boolean
@@ -39,9 +39,28 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.macos && '["Linux", "macOS"]' || '["Linux"]') }}
+        os: >-
+          ${{ fromJSON(
+            (
+              inputs.macos == 'always' ||
+              (inputs.macos == 'non-pr' && github.event_name != 'pull_request')
+            ) &&
+            '["Linux", "macOS"]' ||
+            '["Linux"]'
+          ) }}
 
     steps:
+      - name: Validate macOS mode
+        if: >-
+          inputs.macos != 'always' &&
+          inputs.macos != 'non-pr' &&
+          inputs.macos != 'never'
+        env:
+          MACOS_MODE: ${{ inputs.macos }}
+        run: |
+          echo "::error::Invalid macos input '$MACOS_MODE': expected 'always', 'non-pr', or 'never'"
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
