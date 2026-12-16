@@ -10,6 +10,36 @@ def registry []: nothing -> list<record> {
     local: {|| "1.0"}
     upstream: {|| "2.0"}
   }
+  if $env.PIN_CASE == "multi-group" {
+    return [
+      {
+        title: "First"
+        pins: [
+          ($sample | merge {
+            pin: "alpha"
+            upstream: {|| "1.0"}
+          })
+          ($sample | merge {
+            pin: "beta"
+            upstream: {|| "2.0"}
+          })
+        ]
+      }
+      {
+        title: "Empty"
+        pins: []
+      }
+      {
+        title: "Last"
+        pins: [
+          ($sample | merge {
+            pin: "gamma"
+            upstream: {|| "1.0"}
+          })
+        ]
+      }
+    ]
+  }
   let pins = match $env.PIN_CASE {
     "list" => [
       {

@@ -120,6 +120,34 @@ def "test check derives exit code from outcomes and diagnoses incomplete groups"
   }
 }
 
+def "test check preserves group order across multiple groups including empty groups" [] {
+  let result = (
+    with-env {
+      PIN_CASE: "multi-group"
+      PATH: [$env.NU_TEST_STUBS]
+    } {
+      run-script $SCRIPT
+    }
+  )
+
+  assert equal $result.exit_code 2
+  assert equal ($result.stderr | lines) ["Empty: no pins matched"]
+  assert ($result.stdout | str contains "1 stale, 1 unknown.")
+
+  let before_summary = ($result.stdout | split row "1 stale, 1 unknown." | first)
+  assert (not ($before_summary | str contains "outcome"))
+  let parts = ($before_summary | split row "\nEmpty\n")
+  assert equal ($parts | length) 2
+  assert ($parts.0 | str contains "First")
+  assert ($parts.0 | str contains "alpha")
+  assert ($parts.0 | str contains "beta")
+  assert (not ($parts.0 | str contains "gamma"))
+  assert ($parts.1 | str contains "Last")
+  assert ($parts.1 | str contains "gamma")
+  assert (not ($parts.1 | str contains "alpha"))
+  assert (not ($parts.1 | str contains "beta"))
+}
+
 def "test repo-root reports the expected checkout when Git fails" [] {
   let result = (with-env {PATH: [$env.NU_TEST_STUBS]} {
     run-script $SCRIPT root
