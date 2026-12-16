@@ -1,9 +1,7 @@
 id: rust-indoc-qualified-macro
 language: Rust
 severity: error
-message: >-
-  Import `indoc!`, `formatdoc!`, or `writedoc!` at module scope instead of qualifying with
-  `indoc::`.
+message: Import `indoc!`, `formatdoc!`, or `writedoc!` at module scope instead of using `indoc::`.
 rule:
   kind: macro_invocation
   has:
