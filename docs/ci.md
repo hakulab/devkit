@@ -26,7 +26,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: hakulab/devkit/.github/workflows/nix.yml@v7
+    uses: hakulab/devkit/.github/workflows/nix.yml@v8
 
   result:
     name: CI Result
@@ -39,7 +39,7 @@ jobs:
 
     steps:
       - name: Check results
-        uses: hakulab/devkit/.github/actions/ci-result@v7
+        uses: hakulab/devkit/.github/actions/ci-result@v8
 ```
 
 When adding checks, keep both of these settings on the gate required by the [branch ruleset](github.md#apply-the-branch-ruleset).
@@ -90,11 +90,11 @@ To pin outputs in `niks3`, grant `id-token: write` on the job, give the `setup-n
 ```yaml
 - name: Set up Nix
   id: nix
-  uses: hakulab/devkit/.github/actions/setup-nix@v7
+  uses: hakulab/devkit/.github/actions/setup-nix@v8
 
 - name: Pin critical store paths in niks3
   if: github.ref == 'refs/heads/main'
-  uses: hakulab/devkit/.github/actions/niks3-pin@v7
+  uses: hakulab/devkit/.github/actions/niks3-pin@v8
   with:
     pins: '{"my-tool-main-x86_64-linux": ".#default"}'
     niks3_bin: ${{ steps.nix.outputs.niks3_binary_dir }}/niks3
@@ -139,7 +139,7 @@ python:
   permissions:
     contents: read
     id-token: write
-  uses: hakulab/devkit/.github/workflows/python.yml@v7
+  uses: hakulab/devkit/.github/workflows/python.yml@v8
 ```
 
 Configure the [uv interpreter](hooks.md#declare-uv) and pytest in `pyproject.toml`. To upload coverage, add `pytest-cov` to the `dev` group and name the measured package in `source`, because a bare `--cov` can miss modules that no test imports and include unrelated packages on `PYTHONPATH`.
@@ -242,7 +242,7 @@ deploy:
   permissions:
     contents: read
     id-token: write
-  uses: hakulab/devkit/.github/workflows/workers-deploy.yml@v7
+  uses: hakulab/devkit/.github/workflows/workers-deploy.yml@v8
   secrets:
     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -258,7 +258,7 @@ For a project with its own build or deployment policy, prepare the job before ca
 
 ```yaml
 - name: Deploy
-  uses: hakulab/devkit/.github/actions/workers@v7
+  uses: hakulab/devkit/.github/actions/workers@v8
   with:
     directory: web
     wrangler-environment: production
@@ -278,7 +278,7 @@ preview:
   permissions:
     contents: read
     pull-requests: write
-  uses: hakulab/devkit/.github/workflows/workers-preview.yml@v7
+  uses: hakulab/devkit/.github/workflows/workers-preview.yml@v8
   secrets:
     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -300,7 +300,7 @@ permissions:
 
 jobs:
   cleanup:
-    uses: hakulab/devkit/.github/workflows/workers-cleanup.yml@v7
+    uses: hakulab/devkit/.github/workflows/workers-cleanup.yml@v8
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
