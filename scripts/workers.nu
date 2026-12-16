@@ -75,7 +75,7 @@ def preview [number: int, sha: string, cleanup: bool] {
   let name = $"pr-($number)"
   let output = (mktemp --tmpdir-path $env.RUNNER_TEMP)
 
-  let record = try {
+  let outcome = try {
     with-env {WRANGLER_OUTPUT_FILE_PATH: $output} {
       if $cleanup {
         let result = (
@@ -87,7 +87,9 @@ def preview [number: int, sha: string, cleanup: bool] {
         print --no-newline $result.stdout
         print --stderr --no-newline $result.stderr
 
-        if $result.exit_code != 0 {
+        if $result.exit_code == 0 {
+          0
+        } else {
           # Cloudflare API error 10025 means the preview is already absent.
           let failures = (
             open --raw $output
@@ -95,13 +97,12 @@ def preview [number: int, sha: string, cleanup: bool] {
             | where type == "command-failed"
           )
 
-          if ($failures | get -o code) != [10025] {
-            rm --force $output
-            exit $result.exit_code
+          if ($failures | get -o code) == [10025] {
+            0
+          } else {
+            $result.exit_code
           }
         }
-
-        null
       } else {
         run-pnpm [
           ["exec" "wrangler" "preview" "--name" $name "--message" $"PR #($number) @ ($sha)"]
@@ -120,11 +121,14 @@ def preview [number: int, sha: string, cleanup: bool] {
   rm --force $output
 
   if $cleanup {
+    if $outcome != 0 {
+      exit $outcome
+    }
     return {}
   }
 
-  let preview_url = $record.preview_urls.0
-  let deployment_url = $record.deployment_urls.0
+  let preview_url = $outcome.preview_urls.0
+  let deployment_url = $outcome.deployment_urls.0
   if (
     [$preview_url $deployment_url]
     | any {|url| $url !~ '^https://\S+$'}

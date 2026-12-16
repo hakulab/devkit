@@ -4,20 +4,15 @@
 # Tagged CI
 # ==================================================================================================
 
-def is-list-or-table [value: any]: nothing -> bool {
-  let type = ($value | describe)
-  ($type | str starts-with "list") or ($type | str starts-with "table")
-}
-
 def valid-pages [value: any]: nothing -> bool {
-  if not (is-list-or-table $value) {
+  if ($value | describe) !~ '^(list|table)' {
     return false
   }
   $value | all {|page|
     (
       ($page | describe | str starts-with "record")
       and ("workflow_runs" in $page)
-      and (is-list-or-table $page.workflow_runs)
+      and (($page.workflow_runs | describe) =~ '^(list|table)')
     )
   }
 }
