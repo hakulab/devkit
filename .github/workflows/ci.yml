@@ -16,6 +16,8 @@ concurrency:
 jobs:
   nix:
     uses: $/.github/workflows/nix.yml
+    with:
+      macos: always
     permissions:
       contents: read
       id-token: write

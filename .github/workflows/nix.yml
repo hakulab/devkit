@@ -4,9 +4,9 @@ on:
   workflow_call:
     inputs:
       macos:
-        description: Also run the macOS leg
-        type: boolean
-        default: true
+        description: When to run the macOS leg (`always`, `non-pr`, or `never`)
+        type: string
+        default: 'non-pr'
       sparse-checkout:
         description: Non-cone sparse-checkout patterns passed to actions/checkout
         type: string
@@ -27,9 +27,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.macos && '["Linux", "macOS"]' || '["Linux"]') }}
+        os: >-
+          ${{ fromJSON(
+            (
+              inputs.macos == 'always' ||
+              (inputs.macos == 'non-pr' && github.event_name != 'pull_request')
+            ) &&
+            '["Linux", "macOS"]' ||
+            '["Linux"]'
+          ) }}
 
     steps:
+      - name: Validate inputs
+        uses: $/.github/actions/validate-inputs
+        with:
+          macos: ${{ inputs.macos }}
+
       - name: Checkout
         uses: actions/checkout@v7
         with:

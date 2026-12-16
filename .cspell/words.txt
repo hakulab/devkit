@@ -12,6 +12,7 @@ dont
 endfor
 endmacro
 envrc
+esac
 esep
 fetchpatch
 fetchurl

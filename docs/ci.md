@@ -63,7 +63,13 @@ When adding checks, keep both of these settings on the gate required by the [bra
 
 ### Choose platforms
 
-The Nix and Rust workflows run on Linux and macOS by default, while Python and Node run on Linux unless you enable `macos: true`. Even with `macos: false`, the Linux Nix job evaluates every system's outputs with `nix flake check --all-systems`, so leave a package out of each system its `meta.platforms` excludes.
+The Nix and language workflows accept a `macos` mode controlling when the macOS leg runs. Nix and Rust default to `non-pr`, while Python and Node default to `never`.
+
+- `always`: run the macOS leg on every event.
+- `non-pr`: run the macOS leg on non-PR events.
+- `never`: run Linux only.
+
+Even when the macOS leg does not run, the Linux Nix job evaluates every system's outputs with `nix flake check --all-systems`, so leave a package out of each system its `meta.platforms` excludes.
 
 ### Check out source
 
@@ -219,7 +225,7 @@ Because `cargo llvm-cov` skips doc tests, the coverage job runs them separately 
 
 If the repository does not use Codecov, pass `coverage: false` and omit the coverage settings. Codecov gates coverage through its own status checks, so an outage leaves `CI Result` passing. Pull requests from forks upload without an OIDC token because they do not receive one.
 
-Put path filters in `codecov.yml` under `ignore`. Since each matrix leg uploads its own report, configure `codecov.yml` to hold the status check until all reports arrive. With the macOS leg enabled, `rust.yml` sends two reports.
+Put path filters in `codecov.yml` under `ignore`. Each matrix leg uploads its own report, so set `after_n_builds: 2` when both Linux and macOS run on pull requests (`macos: always`). With `macos: non-pr`, pull requests send one report while pushes send two, so omit `after_n_builds: 2`.
 
 ```yaml
 codecov:
