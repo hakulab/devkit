@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.0.0] - 2026-12-16
+
+### Breaking changes
+
+- _(ci)_ `nix.yml`, `rust.yml`, `node.yml`, and `python.yml` replace the boolean `macos` input (`true` / `false`) with a tri-state string mode (`always`, `non-pr`, or `never`), validated before checkout by `.github/actions/validate-inputs`. `nix.yml` and `rust.yml` default to `non-pr` (skipping macOS on `pull_request` events while running it on pushes and manual dispatches), and `node.yml` and `python.yml` default to `never`. Callers passing `macos: true` must migrate to `macos: always` (or omit it to use `non-pr`), callers passing `macos: false` must migrate to `macos: never`, and callers relying on macOS pull-request checks or Codecov `after_n_builds: 2` must set `macos: always`. ([#186](https://github.com/hakulab/devkit/pull/186))
+
+[8.0.0]: https://github.com/hakulab/devkit/compare/v7.0.1...v8.0.0
+
 ## [7.0.1] - 2026-12-13
 
 ### Fixed
