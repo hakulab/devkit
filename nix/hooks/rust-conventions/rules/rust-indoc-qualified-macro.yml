@@ -1,0 +1,12 @@
+id: rust-indoc-qualified-macro
+language: Rust
+severity: error
+message: >-
+  Import `indoc!`, `formatdoc!`, or `writedoc!` at module scope instead of qualifying with
+  `indoc::`.
+rule:
+  kind: macro_invocation
+  has:
+    field: macro
+    kind: scoped_identifier
+    regex: '^(::)?indoc::(indoc|formatdoc|writedoc)$'

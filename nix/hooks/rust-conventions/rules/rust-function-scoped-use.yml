@@ -1,0 +1,10 @@
+id: rust-function-scoped-use
+language: Rust
+severity: error
+message: Move `use` imports to module scope instead of inside a function, closure, or block.
+rule:
+  kind: use_declaration
+  inside:
+    kind: block
+    stopBy:
+      kind: mod_item

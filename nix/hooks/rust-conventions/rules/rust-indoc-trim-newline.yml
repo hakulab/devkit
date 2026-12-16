@@ -1,0 +1,41 @@
+id: rust-indoc-trim-newline
+language: Rust
+severity: error
+message: >-
+  Omit trailing newline trimming on `indoc!` or `formatdoc!`; close the string on the last content
+  line instead.
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        kind: field_expression
+        has:
+          field: value
+          kind: macro_invocation
+          has:
+            field: macro
+            regex: '^((::)?indoc::)?(indoc|formatdoc)$'
+    - any:
+        - all:
+            - has:
+                field: function
+                kind: field_expression
+                has:
+                  field: field
+                  regex: '^trim_end_matches$'
+            - has:
+                field: arguments
+                kind: arguments
+                regex: '^\(\s*(''\\n''|"\\n")\s*,?\s*\)$'
+        - all:
+            - has:
+                field: function
+                kind: field_expression
+                has:
+                  field: field
+                  regex: '^trim_ascii_end$'
+            - has:
+                field: arguments
+                kind: arguments
+                regex: '^\(\s*\)$'

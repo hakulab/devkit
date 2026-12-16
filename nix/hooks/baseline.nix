@@ -35,6 +35,11 @@ let
     ];
   };
 
+  rustConventionsConfig = lib.fileset.toSource {
+    root = ./rust-conventions;
+    fileset = ./rust-conventions;
+  };
+
   # ------------------------------------------------------------------------------------------------
   # Formatter configuration
   # ------------------------------------------------------------------------------------------------
@@ -234,6 +239,16 @@ in
         extraArgs = "--locked --all-targets";
         offline = false;
       };
+    };
+
+    rust-conventions = {
+      package = pkgs.ast-grep;
+      entry = "${lib.getExe config.hooks.rust-conventions.package} scan";
+      args = [
+        "--config"
+        "${rustConventionsConfig}/sgconfig.yml"
+      ];
+      types = [ "rust" ];
     };
 
     # ----------------------------------------------------------------------------------------------
