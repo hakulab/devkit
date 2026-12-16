@@ -3,37 +3,13 @@ language: Rust
 severity: error
 message: Close `indoc!` or `formatdoc!` on the last content line instead of trimming newlines.
 rule:
-  kind: call_expression
-  all:
-    - has:
-        field: function
-        kind: field_expression
-        has:
-          field: value
-          kind: macro_invocation
-          has:
-            field: macro
-            regex: '^((::)?indoc::)?(indoc|formatdoc)$'
-    - any:
-        - all:
-            - has:
-                field: function
-                kind: field_expression
-                has:
-                  field: field
-                  regex: '^trim_end_matches$'
-            - has:
-                field: arguments
-                kind: arguments
-                regex: '^\(\s*(''\\n''|"\\n")\s*,?\s*\)$'
-        - all:
-            - has:
-                field: function
-                kind: field_expression
-                has:
-                  field: field
-                  regex: '^trim_ascii_end$'
-            - has:
-                field: arguments
-                kind: arguments
-                regex: '^\(\s*\)$'
+  any:
+    - pattern: $M.trim_end_matches('\n')
+    - pattern: $M.trim_end_matches("\n")
+    - pattern: $M.trim_ascii_end()
+constraints:
+  M:
+    kind: macro_invocation
+    has:
+      field: macro
+      regex: '^((::)?indoc::)?(indoc|formatdoc)$'
