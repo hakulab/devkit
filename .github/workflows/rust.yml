@@ -41,25 +41,16 @@ jobs:
       matrix:
         os: >-
           ${{ fromJSON(
-            (
-              inputs.macos == 'always' ||
-              (inputs.macos == 'non-pr' && github.event_name != 'pull_request')
-            ) &&
-            '["Linux", "macOS"]' ||
-            '["Linux"]'
+            (inputs.macos == 'always' ||
+              (inputs.macos == 'non-pr' && github.event_name != 'pull_request')) &&
+            '["Linux", "macOS"]' || '["Linux"]'
           ) }}
 
     steps:
-      - name: Validate macOS mode
-        if: >-
-          inputs.macos != 'always' &&
-          inputs.macos != 'non-pr' &&
-          inputs.macos != 'never'
-        env:
-          MACOS_MODE: ${{ inputs.macos }}
-        run: |
-          echo "::error::Invalid macos input '$MACOS_MODE': expected 'always', 'non-pr', or 'never'"
-          exit 1
+      - name: Validate inputs
+        uses: $/.github/actions/validate-inputs
+        with:
+          macos: ${{ inputs.macos }}
 
       - name: Checkout
         uses: actions/checkout@v7

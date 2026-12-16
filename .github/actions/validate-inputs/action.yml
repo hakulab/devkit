@@ -1,0 +1,24 @@
+name: Validate inputs
+description: Validate shared reusable-workflow inputs
+
+inputs:
+  macos:
+    description: macOS leg mode (`always`, `non-pr`, or `never`)
+    default: '__unset__'
+
+runs:
+  using: composite
+  steps:
+    - name: Validate inputs
+      shell: bash
+      env:
+        MACOS_MODE: ${{ inputs.macos }}
+      run: |
+        case "$MACOS_MODE" in
+          __unset__ | always | non-pr | never) ;;
+          *)
+            echo "::error::Invalid macos input '$MACOS_MODE':" \
+              "expected 'always', 'non-pr', or 'never'"
+            exit 1
+            ;;
+        esac
