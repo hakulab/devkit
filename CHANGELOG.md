@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.2.0] - 2026-12-17
+
+### Added
+
+- _(ci)_ Consumers can call the reusable `nix-update.yml` workflow (backed by the `nix-update` composite action and `packages.nix-update`) to refresh Nix fixed-output derivation hashes (`fetchPnpmDeps`, `vendorHash`, `npmDepsHash`, `cargoHash`) on same-repository pull requests, with pull request author allowlisting (`renovate[bot]` by default), GitHub App (`APP_ID` / `APP_PRIVATE_KEY`) or PAT (`TOKEN`) authentication so pushed commits re-trigger CI, and an anti-loop `HEAD` commit email guard. ([#192](https://github.com/hakulab/devkit/pull/192))
+
+[8.2.0]: https://github.com/hakulab/devkit/compare/v8.1.0...v8.2.0
+
 ## [8.1.0] - 2026-12-17
 
 ### Added
