@@ -1,4 +1,5 @@
 addopts
+anyhow
 argjson
 automerges
 basenames

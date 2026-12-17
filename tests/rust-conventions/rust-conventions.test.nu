@@ -54,14 +54,14 @@ def "test flags indoc-closing-layout" [] {
   assert-rule "indoc-closing-layout" 9
 }
 
-def "test flags indoc-qualified-macro" [] {
-  assert-rule "indoc-qualified-macro" 4
-}
-
 def "test flags indoc-trim" [] {
   assert-rule "indoc-trim" 8
 }
 
 def "test flags let-underscore" [] {
   assert-rule "let-underscore" 3
+}
+
+def "test flags qualified-macro" [] {
+  assert-rule "qualified-macro" 7
 }

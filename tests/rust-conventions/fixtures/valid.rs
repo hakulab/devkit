@@ -75,6 +75,13 @@ mod tests {
         _ = text.trim_end_matches('\n');
         _ = text.trim_ascii_end();
 
+        _ = serde_json::json!({ "ok": true });
+        tracing::warn!("ok");
+        tokio::select! {
+            _ = async {} => {}
+        }
+        _ = std::arch::is_x86_feature_detected!("avx2");
+
         // ast-grep-ignore: rust-function-scoped-use
         use std::time::Duration;
         _ = Duration::ZERO;
@@ -93,7 +100,7 @@ mod tests {
         // ast-grep-ignore: rust-indoc-trim
         _ = indoc! { "hello" }.trim_end_matches('\n');
 
-        // ast-grep-ignore: rust-indoc-qualified-macro
+        // ast-grep-ignore: rust-qualified-macro
         _ = indoc::indoc! { "hello" };
 
         // ast-grep-ignore: rust-let-underscore
