@@ -12,7 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- _(nushell)_ `tagged-ci` validates its parsed JSON payload shape so empty stdout, `"null"`, plain text, or malformed objects report a clear action error. `workers` removes its temporary `WRANGLER_OUTPUT_FILE_PATH` file on early exit or `pnpm` failure, and `pin-check` flattens `(group, row)` work items into a single `par-each --keep-order` pool while preserving group order and empty groups. ([#189](https://github.com/hakulab/devkit/pull/189))
+- _(nushell)_ `tagged-ci` validates its parsed JSON payload shape so empty stdout, `"null"`, plain text, or malformed objects report a clear action error. ([#189](https://github.com/hakulab/devkit/pull/189))
+- _(nushell)_ `workers` removes its temporary `WRANGLER_OUTPUT_FILE_PATH` file on early exit or `pnpm` failure. ([#189](https://github.com/hakulab/devkit/pull/189))
 
 [8.1.0]: https://github.com/hakulab/devkit/compare/v8.0.0...v8.1.0
 
