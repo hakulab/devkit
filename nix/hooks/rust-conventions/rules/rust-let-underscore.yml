@@ -1,0 +1,6 @@
+id: rust-let-underscore
+language: Rust
+severity: error
+message: Use `_ = ...` instead of `let _ = ...` to discard a value.
+rule:
+  pattern: let _ = $EXPR;

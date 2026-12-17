@@ -1,0 +1,10 @@
+id: rust-qualified-macro
+language: Rust
+severity: error
+message: Import `indoc` / `anyhow` macros at module scope, or call `std` / `core` macros directly.
+rule:
+  kind: macro_invocation
+  has:
+    field: macro
+    kind: scoped_identifier
+    regex: '^(::)?(std|core|indoc|anyhow)::[^:]+$'

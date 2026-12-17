@@ -1,4 +1,5 @@
 addopts
+anyhow
 argjson
 automerges
 basenames
@@ -12,14 +13,17 @@ dont
 endfor
 endmacro
 envrc
+eprintdoc
 esac
 esep
 fetchpatch
 fetchurl
 fileset
+formatdoc
 hakula
 hakulab
 hustcer
+indoc
 intraword
 lockfiles
 marocchino
@@ -40,6 +44,7 @@ pkgs
 pname
 postprocessors
 prek
+printdoc
 pypi
 pyproject
 pytest
@@ -49,6 +54,7 @@ rhysd
 rustc
 rustdoc
 rustup
+sgconfig
 shellcheck
 shfmt
 SIGPIPE
@@ -69,3 +75,4 @@ venv
 wakatime
 worktree
 worktrees
+writedoc

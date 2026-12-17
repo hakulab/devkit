@@ -1,0 +1,16 @@
+id: rust-indoc-closing-layout
+language: Rust
+severity: error
+message: Close at base indent with `"}` / `"#}`, or put `"` on the last line and `}` on the next.
+rule:
+  kind: macro_invocation
+  all:
+    - has:
+        field: macro
+        regex: '(^|::)(indoc|formatdoc|writedoc|printdoc|eprintdoc)$'
+    - has:
+        kind: token_tree
+        any:
+          - regex: '\r?\n[ \t]*"#*[ \t]*\r?\n[ \t]*\}$'
+          - regex: '\r?\n[^\r\n]*[^ \t\r\n][ \t]*"#*[ \t]*\}$'
+          - regex: '^\{[ \t]*\r?\n[\s\S]*"#*[ \t]*\}$'

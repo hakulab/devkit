@@ -1,0 +1,14 @@
+id: rust-indoc-trim
+language: Rust
+severity: error
+message: Control whitespace in the `indoc!` / `formatdoc!` literal instead of trimming it.
+rule:
+  pattern: $M.$METHOD($$$ARGS)
+constraints:
+  M:
+    kind: macro_invocation
+    has:
+      field: macro
+      regex: '(^|::)(indoc|formatdoc)$'
+  METHOD:
+    regex: '^(trim(_.*)?|strip_suffix)$'
