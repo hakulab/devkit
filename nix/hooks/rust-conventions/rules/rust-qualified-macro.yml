@@ -1,7 +1,7 @@
 id: rust-qualified-macro
 language: Rust
 severity: error
-message: Import `indoc`/`anyhow` macros at module scope, or call `std`/`core` macros directly.
+message: Import `indoc` / `anyhow` macros at module scope, or call `std` / `core` macros directly.
 rule:
   kind: macro_invocation
   has:
