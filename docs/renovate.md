@@ -33,7 +33,25 @@ The preset groups dependency updates in [`default.json`](../default.json) and en
 
 ## Refresh Nix dependency hashes
 
-When an update changes the locked dependencies, refresh the corresponding fixed-output hashes. If the package uses `fetchPnpmDeps` with `--prod`, disable automerge for its runtime dependencies in the consumer's `.github/renovate.json` so you can refresh the hash before merging, and group runtime updates separately so `devDependencies` still automerge through the shared preset's `Node dependencies` and `Node dependencies (major)` rules.
+When an update changes locked dependencies, refresh the corresponding fixed-output hashes.
+
+### Automated refresh
+
+Call [`nix-update.yml`](ci.md#refresh-nix-hashes) on pull requests to run `nix-update --flake --version=skip` and push updated hashes back to Renovate's branch. Add the bot's commit author to `gitIgnoredAuthors` in `.github/renovate.json` so Renovate ignores the hash-refresh commit and keeps rebasing and automerge working on the branch.
+
+```json
+{
+  "gitIgnoredAuthors": [
+    "<id>+<app-slug>[bot]@users.noreply.github.com"
+  ]
+}
+```
+
+When using `TOKEN` without a custom `commit-author-email`, add `"41898282+github-actions[bot]@users.noreply.github.com"` instead.
+
+### Manual refresh
+
+When refreshing hashes manually on a package that uses `fetchPnpmDeps` with `--prod`, disable automerge for its runtime dependencies in the consumer's `.github/renovate.json` so you can refresh the hash before merging, and group runtime updates separately so `devDependencies` still automerge through the shared preset's `Node dependencies` and `Node dependencies (major)` rules.
 
 ```json
 {

@@ -16,6 +16,7 @@ envrc
 eprintdoc
 esac
 esep
+extraheader
 fetchpatch
 fetchurl
 fileset
@@ -36,6 +37,7 @@ niks3
 nixfmt
 nixos
 nixpkgs
+nosystem
 notitle
 nuon
 passthru

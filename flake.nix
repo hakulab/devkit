@@ -158,6 +158,11 @@
             pkgs.bash
             pkgs.coreutils
           ];
+          nix-update = nuScript "nix-update" [
+            pkgs.gh
+            pkgs.git
+            pkgs.nix-update
+          ];
           workers = nuScript "workers" [
             pkgs.gh
             pkgs.git

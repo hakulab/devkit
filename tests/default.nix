@@ -27,5 +27,5 @@ in
   import ./nu-tooling { inherit pkgs dk; }
 )
 // lib.mapAttrs' (name: lib.nameValuePair "scripts-${name}") (
-  import ./scripts { inherit dk packages; }
+  import ./scripts { inherit pkgs dk packages; }
 )
