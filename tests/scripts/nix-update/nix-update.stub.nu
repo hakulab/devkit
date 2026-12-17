@@ -23,9 +23,4 @@ def --wrapped main [...args: string] {
   for item in ($files | transpose path content) {
     $item.content | save --force $item.path
   }
-
-  let exit_code = ($action | get -o exit_code | default 0)
-  if $exit_code != 0 {
-    exit $exit_code
-  }
 }

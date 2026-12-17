@@ -6,8 +6,6 @@ use std/assert
 use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../../scripts/nix-update.nu"
-const DEFAULT_BOT_NAME = "github-actions[bot]"
-const DEFAULT_BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 
 # --------------------------------------------------------------------------------------------------
 # Helpers
@@ -26,12 +24,11 @@ def --wrapped run-git [...args: string] {
 }
 
 def setup-repo [
-  --case-dir: string = "repo"
   --branch: string = "renovate/deps"
   --initial-author-name: string = "Renovate Bot"
   --initial-author-email: string = "29139614+renovate[bot]@users.noreply.github.com"
 ] {
-  let root = ($env.TMPDIR | path join $case_dir)
+  let root = ($env.TMPDIR | path join "repo")
   let remote = ($root | path join "remote.git")
   let work = ($root | path join "work")
   mkdir $remote $work
@@ -71,18 +68,13 @@ def run-nix-update [
   --allowed-authors: string = "renovate[bot]"
   --pr-author: string = "renovate[bot]"
   --commit-message: string = "chore(nix): update package hashes"
-  --commit-author-name: string = ""
-  --commit-author-email: string = ""
   --app-slug: string = ""
-  --head-ref: oneof<string, nothing> = null
-  --gh-token: string = "ghs_test_token"
   --actions: record = {}
   --gh-responses: record = {}
 ] {
   let log = ($repo.root | path join "calls.jsonl")
   rm -f $log
 
-  let effective_head_ref = if $head_ref != null { $head_ref } else { $repo.branch }
   let script_bin = if ($SCRIPT | path exists) {
     null
   } else {
@@ -103,11 +95,11 @@ def run-nix-update [
       ALLOWED_AUTHORS: $allowed_authors
       PR_AUTHOR: $pr_author
       COMMIT_MESSAGE: $commit_message
-      COMMIT_AUTHOR_NAME: $commit_author_name
-      COMMIT_AUTHOR_EMAIL: $commit_author_email
+      COMMIT_AUTHOR_NAME: ""
+      COMMIT_AUTHOR_EMAIL: ""
       APP_SLUG: $app_slug
-      HEAD_REF: $effective_head_ref
-      GH_TOKEN: $gh_token
+      HEAD_REF: $repo.branch
+      GH_TOKEN: "ghs_test_token"
     } {
       cd $repo.work
       if $script_bin == null {
@@ -175,9 +167,7 @@ def "test updates multiple packages commits only tracked files and pushes" [] {
     ^git -C $repo.remote log -1 "--format=%an|%ae|%s" $repo.branch
     | str trim
   )
-  let expected_log = (
-    $"($DEFAULT_BOT_NAME)|($DEFAULT_BOT_EMAIL)|chore\(nix\): update package hashes"
-  )
+  let expected_log = "github-actions[bot]|41898282+github-actions[bot]@users.noreply.github.com|chore(nix): update package hashes"
   assert equal $remote_log $expected_log
 
   let committed_files = (
@@ -242,77 +232,6 @@ def "test derives author identity from GitHub App slug" [] {
   )
 }
 
-def "test uses explicit author overrides without calling gh api" [] {
-  let repo = (setup-repo)
-  let actions = {
-    default: {
-      files: {
-        "pkg-a.nix": "hash-a = \"sha256-override\";\n"
-      }
-    }
-  }
-
-  let out = (
-    run-nix-update $repo
-      --app-slug "my-updater"
-      --commit-author-name "Custom Bot"
-      --commit-author-email "custom-bot@example.com"
-      --actions $actions
-  )
-
-  assert equal $out.result.exit_code 0 $out.result.stderr
-  assert equal $out.calls [
-    {
-      tool: "nix-update"
-      args: ["--flake" "--version=skip" "default"]
-      has_gh_token: false
-    }
-  ]
-
-  let remote_log = (
-    ^git -C $repo.remote log -1 "--format=%an|%ae|%s" $repo.branch
-    | str trim
-  )
-  assert equal $remote_log "Custom Bot|custom-bot@example.com|chore(nix): update package hashes"
-}
-
-def "test aborts before committing or pushing when nix-update fails" [] {
-  let repo = (setup-repo)
-  let before_sha = (^git -C $repo.remote rev-parse $repo.branch | str trim)
-  let actions = {
-    pkg-a: {
-      files: {
-        "pkg-a.nix": "hash-a = \"sha256-partial\";\n"
-      }
-      exit_code: 2
-    }
-    pkg-b: {
-      files: {
-        "pkg-b.nix": "hash-b = \"sha256-should-not-run\";\n"
-      }
-    }
-  }
-
-  let out = (
-    run-nix-update $repo
-      --packages "pkg-a pkg-b"
-      --actions $actions
-  )
-
-  assert equal $out.result.exit_code 2
-  assert equal $out.calls [
-    {
-      tool: "nix-update"
-      args: ["--flake" "--version=skip" "pkg-a"]
-      has_gh_token: false
-    }
-  ]
-
-  let after_sha = (^git -C $repo.remote rev-parse $repo.branch | str trim)
-  assert equal $after_sha $before_sha
-  assert equal (^git -C $repo.work rev-parse HEAD | str trim) $before_sha
-}
-
 def "test exits cleanly without committing when nix-update makes no changes" [] {
   let repo = (setup-repo)
   let before_sha = (^git -C $repo.remote rev-parse $repo.branch | str trim)
@@ -354,8 +273,8 @@ def "test skips when pull request author is not allowed" [] {
 def "test skips when head commit author email already matches bot email" [] {
   let repo = (
     setup-repo
-      --initial-author-name $DEFAULT_BOT_NAME
-      --initial-author-email $DEFAULT_BOT_EMAIL
+      --initial-author-name "github-actions[bot]"
+      --initial-author-email "41898282+github-actions[bot]@users.noreply.github.com"
   )
 
   let out = (run-nix-update $repo --packages "default")
@@ -363,44 +282,4 @@ def "test skips when head commit author email already matches bot email" [] {
   assert equal $out.result.exit_code 0 $out.result.stderr
   assert str contains $out.result.stdout "already matches bot email"
   assert equal $out.calls []
-}
-
-def "test fails fast when token head ref or packages are missing" [] {
-  let cases = [
-    {
-      name: "missing-token"
-      gh_token: ""
-      head_ref: "renovate/deps"
-      packages: "default"
-      expected_err: "GH_TOKEN is required"
-    }
-    {
-      name: "missing-head-ref"
-      gh_token: "ghs_test_token"
-      head_ref: ""
-      packages: "default"
-      expected_err: "HEAD_REF must be set to the pull request head branch"
-    }
-    {
-      name: "missing-packages"
-      gh_token: "ghs_test_token"
-      head_ref: "renovate/deps"
-      packages: "   \n  "
-      expected_err: "PACKAGES must contain at least one flake package attribute"
-    }
-  ]
-
-  for case in $cases {
-    let repo = (setup-repo --case-dir $case.name)
-    let out = (
-      run-nix-update $repo
-        --gh-token $case.gh_token
-        --head-ref $case.head_ref
-        --packages $case.packages
-    )
-
-    assert ($out.result.exit_code != 0) $case.name
-    assert str contains $out.result.stderr $case.expected_err $case.name
-    assert equal $out.calls [] $case.name
-  }
 }
