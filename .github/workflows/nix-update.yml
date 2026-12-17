@@ -28,9 +28,9 @@ on:
         type: string
         default: ''
       submodules:
-        description: Submodules checkout mode passed to actions/checkout
-        type: string
-        default: 'false'
+        description: Check out submodules
+        type: boolean
+        default: false
     secrets:
       APP_ID:
         description: GitHub App client ID used to mint a contents-write token
@@ -44,7 +44,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   update:

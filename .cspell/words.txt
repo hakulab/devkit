@@ -37,6 +37,7 @@ niks3
 nixfmt
 nixos
 nixpkgs
+nosystem
 notitle
 nuon
 passthru

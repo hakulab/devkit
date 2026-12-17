@@ -42,7 +42,7 @@ Call [`nix-update.yml`](ci.md#refresh-nix-hashes) on pull requests to run `nix-u
 ```json
 {
   "gitIgnoredAuthors": [
-    "<app-slug>[bot] <id>+<app-slug>[bot]@users.noreply.github.com"
+    "<id>+<app-slug>[bot]@users.noreply.github.com"
   ]
 }
 ```

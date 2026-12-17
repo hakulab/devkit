@@ -52,7 +52,7 @@ When adding checks, keep both of these settings on the gate required by the [bra
 | Job                                                         | What belongs here                                         | Caller configuration                                                                                                  |
 | ----------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | [Nix](../.github/workflows/nix.yml)                         | Flake checks and shared hooks                             | Grant `id-token: write`, expose packages under `checks`, and include `preCommit` in the default dev shell             |
-| [Nix Update](../.github/workflows/nix-update.yml)           | Automated Nix fixed-output hash refresh on dependency PRs | Grant `id-token: write` and pass `APP_ID` / `APP_PRIVATE_KEY` or `TOKEN` ([Nix hashes](#refresh-nix-hashes))          |
+| [Nix Update](../.github/workflows/nix-update.yml)           | Automated Nix fixed-output hash refresh on dependency PRs | Pass `APP_ID` / `APP_PRIVATE_KEY` or `TOKEN` ([Nix hashes](#refresh-nix-hashes))                                      |
 | [Python](../.github/workflows/python.yml)                   | Python tests and coverage                                 | Configure pytest in `pyproject.toml`                                                                                  |
 | [Node](../.github/workflows/node.yml)                       | Node tests and coverage                                   | Define the package's `test` script                                                                                    |
 | [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, and optional MSRV checks           | Set `msrv: true` for the `msrv` shell or `all_features: true` to test all features                                    |
@@ -80,7 +80,7 @@ Pass `submodules: true` if the build needs first-level submodules. Shared checko
 
 ### Cache builds
 
-`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. It pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC when the calling job grants `id-token: write`. Callers of reusable workflows that declare `id-token: write` (`nix.yml`, `nix-update.yml`, `workers-deploy.yml`, `nix-cache.yml`, `release.yml`, and the language workflows) must grant that permission.
+`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. It pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC when the calling job grants `id-token: write`. Callers of reusable workflows that declare `id-token: write` (`nix.yml`, `workers-deploy.yml`, `nix-cache.yml`, `release.yml`, and the language workflows) must grant that permission.
 
 ### Pin store paths
 
@@ -141,7 +141,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
   nix-update:

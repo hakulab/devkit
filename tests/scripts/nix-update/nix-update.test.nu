@@ -13,6 +13,18 @@ const DEFAULT_BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com
 # Helpers
 # --------------------------------------------------------------------------------------------------
 
+def --wrapped run-git [...args: string] {
+  let result = (
+    with-env {
+      GIT_CONFIG_GLOBAL: "/dev/null"
+      GIT_CONFIG_NOSYSTEM: "1"
+    } {
+      ^git ...$args | complete
+    }
+  )
+  assert equal $result.exit_code 0 $"git ($args | str join ' ') failed: ($result.stderr)"
+}
+
 def setup-repo [
   --case-dir: string = "repo"
   --branch: string = "renovate/deps"
@@ -24,9 +36,9 @@ def setup-repo [
   let work = ($root | path join "work")
   mkdir $remote $work
 
-  ^git init --bare --initial-branch=main $remote | ignore
-  ^git init --initial-branch=main $work | ignore
-  ^git -C $work remote add origin $remote | ignore
+  run-git init --bare --initial-branch=main $remote
+  run-git init --initial-branch=main $work
+  run-git -C $work remote add origin $remote
 
   "hash-a = \"sha256-old-a\";\n" | save --force ($work | path join "pkg-a.nix")
   "hash-b = \"sha256-old-b\";\n" | save --force ($work | path join "pkg-b.nix")
@@ -37,12 +49,12 @@ def setup-repo [
     GIT_COMMITTER_NAME: $initial_author_name
     GIT_COMMITTER_EMAIL: $initial_author_email
   } {
-    ^git -C $work add pkg-a.nix pkg-b.nix | ignore
-    ^git -C $work commit -m "chore(deps): update lockfile" | ignore
+    run-git -C $work add pkg-a.nix pkg-b.nix
+    run-git -C $work commit -m "chore(deps): update lockfile"
   }
 
-  ^git -C $work checkout -b $branch | ignore
-  ^git -C $work push -u origin $branch | ignore
+  run-git -C $work checkout -b $branch
+  run-git -C $work push -u origin $branch
 
   {
     root: $root
@@ -62,7 +74,7 @@ def run-nix-update [
   --commit-author-name: string = ""
   --commit-author-email: string = ""
   --app-slug: string = ""
-  --head-ref: string = ""
+  --head-ref: oneof<string, nothing> = null
   --gh-token: string = "ghs_test_token"
   --actions: record = {}
   --gh-responses: record = {}
@@ -70,7 +82,7 @@ def run-nix-update [
   let log = ($repo.root | path join "calls.jsonl")
   rm -f $log
 
-  let effective_head_ref = if $head_ref != "" { $head_ref } else { $repo.branch }
+  let effective_head_ref = if $head_ref != null { $head_ref } else { $repo.branch }
   let script_bin = if ($SCRIPT | path exists) {
     null
   } else {
@@ -81,6 +93,8 @@ def run-nix-update [
   let result = (
     with-env {
       PATH: $path
+      GIT_CONFIG_GLOBAL: "/dev/null"
+      GIT_CONFIG_NOSYSTEM: "1"
       NIX_UPDATE_TEST_LOG: $log
       NIX_UPDATE_TEST_ACTIONS: ($actions | to json --raw)
       NIX_UPDATE_TEST_GH_RESPONSES: ($gh_responses | to json --raw)
@@ -228,6 +242,77 @@ def "test derives author identity from GitHub App slug" [] {
   )
 }
 
+def "test uses explicit author overrides without calling gh api" [] {
+  let repo = (setup-repo)
+  let actions = {
+    default: {
+      files: {
+        "pkg-a.nix": "hash-a = \"sha256-override\";\n"
+      }
+    }
+  }
+
+  let out = (
+    run-nix-update $repo
+      --app-slug "my-updater"
+      --commit-author-name "Custom Bot"
+      --commit-author-email "custom-bot@example.com"
+      --actions $actions
+  )
+
+  assert equal $out.result.exit_code 0 $out.result.stderr
+  assert equal $out.calls [
+    {
+      tool: "nix-update"
+      args: ["--flake" "--version=skip" "default"]
+      has_gh_token: false
+    }
+  ]
+
+  let remote_log = (
+    ^git -C $repo.remote log -1 "--format=%an|%ae|%s" $repo.branch
+    | str trim
+  )
+  assert equal $remote_log "Custom Bot|custom-bot@example.com|chore(nix): update package hashes"
+}
+
+def "test aborts before committing or pushing when nix-update fails" [] {
+  let repo = (setup-repo)
+  let before_sha = (^git -C $repo.remote rev-parse $repo.branch | str trim)
+  let actions = {
+    pkg-a: {
+      files: {
+        "pkg-a.nix": "hash-a = \"sha256-partial\";\n"
+      }
+      exit_code: 2
+    }
+    pkg-b: {
+      files: {
+        "pkg-b.nix": "hash-b = \"sha256-should-not-run\";\n"
+      }
+    }
+  }
+
+  let out = (
+    run-nix-update $repo
+      --packages "pkg-a pkg-b"
+      --actions $actions
+  )
+
+  assert equal $out.result.exit_code 2
+  assert equal $out.calls [
+    {
+      tool: "nix-update"
+      args: ["--flake" "--version=skip" "pkg-a"]
+      has_gh_token: false
+    }
+  ]
+
+  let after_sha = (^git -C $repo.remote rev-parse $repo.branch | str trim)
+  assert equal $after_sha $before_sha
+  assert equal (^git -C $repo.work rev-parse HEAD | str trim) $before_sha
+}
+
 def "test exits cleanly without committing when nix-update makes no changes" [] {
   let repo = (setup-repo)
   let before_sha = (^git -C $repo.remote rev-parse $repo.branch | str trim)
@@ -280,17 +365,26 @@ def "test skips when head commit author email already matches bot email" [] {
   assert equal $out.calls []
 }
 
-def "test fails fast when token or packages are missing" [] {
+def "test fails fast when token head ref or packages are missing" [] {
   let cases = [
     {
       name: "missing-token"
       gh_token: ""
+      head_ref: "renovate/deps"
       packages: "default"
       expected_err: "GH_TOKEN is required"
     }
     {
+      name: "missing-head-ref"
+      gh_token: "ghs_test_token"
+      head_ref: ""
+      packages: "default"
+      expected_err: "HEAD_REF must be set to the pull request head branch"
+    }
+    {
       name: "missing-packages"
       gh_token: "ghs_test_token"
+      head_ref: "renovate/deps"
       packages: "   \n  "
       expected_err: "PACKAGES must contain at least one flake package attribute"
     }
@@ -301,6 +395,7 @@ def "test fails fast when token or packages are missing" [] {
     let out = (
       run-nix-update $repo
         --gh-token $case.gh_token
+        --head-ref $case.head_ref
         --packages $case.packages
     )
 

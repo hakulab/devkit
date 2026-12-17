@@ -20,33 +20,31 @@ def resolve-author-identity [
   override_email: string
   app_slug: string
 ]: nothing -> record<name: string, email: string> {
-  if ($app_slug | is-not-empty) {
-    let bot_login = $"($app_slug)[bot]"
-    let name = if ($override_name | is-not-empty) {
-      $override_name
-    } else {
-      $bot_login
-    }
-    let email = if ($override_email | is-not-empty) {
-      $override_email
-    } else {
-      let user = (^gh api $"users/($bot_login)" | from json)
-      let user_id = ($user.id? | default null)
-      if $user_id == null {
-        error make {msg: $"GitHub API did not return a user ID for ($bot_login)"}
-      }
-      $"($user_id)+($bot_login)@users.noreply.github.com"
-    }
+  let name = if ($override_name | is-not-empty) {
+    $override_name
+  } else if ($app_slug | is-not-empty) {
+    $"($app_slug)[bot]"
+  } else {
+    $DEFAULT_BOT_NAME
+  }
 
-    return {
-      name: $name
-      email: $email
+  let email = if ($override_email | is-not-empty) {
+    $override_email
+  } else if ($app_slug | is-not-empty) {
+    let bot_login = $"($app_slug)[bot]"
+    let user = (^gh api $"users/($bot_login)" | from json)
+    let user_id = ($user.id? | default null)
+    if $user_id == null {
+      error make {msg: $"GitHub API did not return a user ID for ($bot_login)"}
     }
+    $"($user_id)+($bot_login)@users.noreply.github.com"
+  } else {
+    $DEFAULT_BOT_EMAIL
   }
 
   {
-    name: (if ($override_name | is-not-empty) { $override_name } else { $DEFAULT_BOT_NAME })
-    email: (if ($override_email | is-not-empty) { $override_email } else { $DEFAULT_BOT_EMAIL })
+    name: $name
+    email: $email
   }
 }
 
@@ -136,17 +134,21 @@ def main [] {
   let server_url = (
     $env.GITHUB_SERVER_URL?
     | default "https://github.com"
-    | str trim --right --char "/"
+    | str trim -r -c "/"
   )
   let auth_header = (
     $"x-access-token:($token)"
     | encode base64
   )
-  (
-    ^git
-      -c $"http.($server_url)/.extraheader=AUTHORIZATION: basic ($auth_header)"
-      push
-      origin
-      $"HEAD:refs/heads/($head_ref)"
-  )
+  if ($env.GITHUB_ACTIONS? | default "") == "true" {
+    print $"::add-mask::($auth_header)"
+  }
+
+  with-env {
+    GIT_CONFIG_COUNT: "1"
+    GIT_CONFIG_KEY_0: $"http.($server_url)/.extraheader"
+    GIT_CONFIG_VALUE_0: $"AUTHORIZATION: basic ($auth_header)"
+  } {
+    ^git push origin $"HEAD:refs/heads/($head_ref)"
+  }
 }
