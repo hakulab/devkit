@@ -71,13 +71,7 @@ def "main settings" [
 def "main ruleset" [
   repo: string # Target repository as OWNER/REPO
   ...checks: string # Extra required checks as CONTEXT from GitHub Actions or CONTEXT@APP-ID
-  --private # Skip the ruleset for a private repository
 ] {
-  if $private {
-    print -e "Skipped the ruleset for a private repository."
-    return
-  }
-
   let main_ruleset = ($SETTINGS_DIR | path join "rulesets/main.json")
   let required = ($checks | each {|check| required-check $check })
   let ruleset = (

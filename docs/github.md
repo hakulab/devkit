@@ -1,6 +1,6 @@
 # GitHub conventions
 
-Use the [administration helper](../scripts/github.nu) with an authenticated `gh`. For a private repository, pass `--private` to both `settings` and `ruleset`. This leaves vulnerability reporting and secret scanning as configured and skips the ruleset, so manage private branch protection separately.
+Use the [administration helper](../scripts/github.nu) with an authenticated `gh`. For a private repository, pass `--private` to `settings` to leave private vulnerability reporting and secret scanning as configured.
 
 ## Apply repository settings
 
@@ -19,7 +19,7 @@ The [repository settings](../.github/settings/repository.json), [workflow permis
 
 ## Apply the branch ruleset
 
-The command creates the [shared ruleset](../.github/settings/rulesets/main.json) or replaces it in full. If you only need to change the required checks on a customized ruleset, edit its live `required_status_checks` directly.
+The command creates the [shared ruleset](../.github/settings/rulesets/main.json) or replaces it in full. If you only need to change the required checks on a customized ruleset, edit its live `required_status_checks` directly. GitHub supports branch rulesets on public repositories and on private repositories with a Pro, Team, or Enterprise plan, while private repositories on the Free plan cannot use rulesets.
 
 ```bash
 nix run github:hakulab/devkit/v8#github -- ruleset OWNER/REPO
