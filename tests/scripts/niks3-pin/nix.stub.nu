@@ -13,7 +13,7 @@ def --wrapped main [...args: string] {
   }
   $"($entry | to json --raw)\n" | save --append $env.NIKS3_PIN_TEST_LOG
 
-  let installable = ($args.1 | str replace --regex '^\.#' "" | str replace --all "." "-")
+  let installable = ($args.1 | str replace -r '^\.#' "" | str replace --all "." "-")
   if ($env.NIKS3_PIN_MULTI_OUTPUT? | default "") == "1" {
     print $"/nix/store/stub-($installable)-out"
     print $"/nix/store/stub-($installable)-dev"

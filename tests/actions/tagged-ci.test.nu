@@ -12,7 +12,7 @@ def run-tagged-ci [
   --sha: string = "abc1234"
   --ref-name: string = "v1.2.3"
 ] {
-  let run_dir = (mktemp --directory --tmpdir-path $env.TMPDIR)
+  let run_dir = (mktemp -d --tmpdir-path $env.TMPDIR)
   let responses_dir = ($run_dir | path join "responses")
   mkdir $responses_dir
   for entry in ($responses | enumerate) {
@@ -223,6 +223,7 @@ def "test reports an error when gh api returns invalid or empty json" [] {
     ]
     | str join " "
   )
+
   let cases = [
     {
       name: "empty stdout"

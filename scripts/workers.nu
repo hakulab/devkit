@@ -84,8 +84,8 @@ def preview [number: int, sha: string, cleanup: bool] {
           ]
           | complete
         )
-        print --no-newline $result.stdout
-        print --stderr --no-newline $result.stderr
+        print -n $result.stdout
+        print -en $result.stderr
 
         if $result.exit_code == 0 {
           0
@@ -115,10 +115,10 @@ def preview [number: int, sha: string, cleanup: bool] {
       }
     }
   } catch {|err|
-    rm --force $output
+    rm -f $output
     error make $err.raw
   }
-  rm --force $output
+  rm -f $output
 
   if $cleanup {
     if $outcome != 0 {

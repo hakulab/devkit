@@ -10,6 +10,7 @@ def registry []: nothing -> list<record> {
     local: {|| "1.0"}
     upstream: {|| "2.0"}
   }
+
   if $env.PIN_CASE == "multi-group" {
     return [
       {
@@ -40,6 +41,7 @@ def registry []: nothing -> list<record> {
       }
     ]
   }
+
   let pins = match $env.PIN_CASE {
     "list" => [
       {
@@ -92,6 +94,7 @@ def registry []: nothing -> list<record> {
     ]
     "empty" => []
   }
+
   [
     {
       title: "Packages"

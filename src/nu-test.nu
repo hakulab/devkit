@@ -36,14 +36,14 @@ def install-stubs [source: string, dir: string]: nothing -> nothing {
     let name = (
       $stub
       | path basename
-      | str replace --regex '\.stub\.nu$' ""
+      | str replace -r '\.stub\.nu$' ""
     )
     let target = ($dir | path join $name)
     let raw = (
       open --raw $stub
       | into string
     )
-    let script = ($raw | str replace --regex '^#![^\r\n]*(\r?\n)?' "")
+    let script = ($raw | str replace -r '^#![^\r\n]*(\r?\n)?' "")
     $"#!($nu.current-exe) --no-config-file\n($script)"
     | save $target
     ^chmod +x $target
@@ -62,7 +62,7 @@ def load-failure [file: string, run: record]: nothing -> record {
 # directory with one job per test, or one job carrying the load failure when the file does not load.
 def plan-file [file: string]: nothing -> record {
   let path = ($file | path expand)
-  let scratch = (mktemp --directory)
+  let scratch = (mktemp -d)
   let stubs = ($scratch | path join "stubs")
   let query = "scope commands | where name starts-with 'test ' | get name | to json"
   let found = (nu-run $path $query $scratch $stubs)
@@ -122,7 +122,7 @@ def run-job [job: record]: nothing -> record {
     return $job
   }
 
-  let tmp = (mktemp --directory --tmpdir-path $job.scratch)
+  let tmp = (mktemp -d --tmpdir-path $job.scratch)
   {
     file: $job.file
     name: $job.name
@@ -150,7 +150,7 @@ def main [
   # A test may leave a read-only directory in its file's scratch, which `rm` cannot empty.
   for plan in $plans {
     ^chmod -R u+rwx $plan.scratch
-    rm --recursive $plan.scratch
+    rm -r $plan.scratch
   }
 
   for result in $results {

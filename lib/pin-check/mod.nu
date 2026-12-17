@@ -142,6 +142,7 @@ def resolve-work-item [item: record]: nothing -> record {
       outcome: "unknown"
     }
   }
+
   {
     group_index: $item.group_index
     row: $row
@@ -186,6 +187,7 @@ export def check [registry: closure] {
         | where group_index == $entry.index
         | get row
       )
+
       {
         title: $entry.item.title
         rows: $rows
@@ -198,6 +200,7 @@ export def check [registry: closure] {
     print $group.title
     print ($group.rows | reject outcome | table)
   }
+
   let rows = ($resolved | each {|item| $item.row })
   let stale = ($rows | where outcome == "stale" | length)
   let unknown = ($rows | where outcome == "unknown" | length)

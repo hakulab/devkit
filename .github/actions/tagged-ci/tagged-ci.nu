@@ -8,6 +8,7 @@ def valid-pages [value: any]: nothing -> bool {
   if ($value | describe) !~ '^(list|table)' {
     return false
   }
+
   $value | all {|page|
     (
       ($page | describe | str starts-with "record")
@@ -38,7 +39,7 @@ def main [] {
     )
     if $api.exit_code != 0 {
       if ($api.stderr | is-not-empty) {
-        print -e --no-newline $api.stderr
+        print -en $api.stderr
       }
       print "::error::Could not read the runs of .github/workflows/ci.yml, which tagged-ci waits for."
       exit 1

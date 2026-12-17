@@ -33,10 +33,10 @@ def --wrapped main [...args: string] {
 
   let response = (open $response_file)
   if ($response.stderr? | default "" | is-not-empty) {
-    print -e --no-newline $response.stderr
+    print -en $response.stderr
   }
   if ($response.stdout? | default "" | is-not-empty) {
-    print --no-newline $response.stdout
+    print -n $response.stdout
   }
   let code = ($response.exit_code? | default 0)
   if $code != 0 {

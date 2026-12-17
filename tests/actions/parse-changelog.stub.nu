@@ -13,5 +13,5 @@ def --wrapped main [...args: string] {
     exit $exit_code
   }
 
-  print --no-newline ($env.STUB_PARSE_CHANGELOG_NOTES? | default "")
+  print -n ($env.STUB_PARSE_CHANGELOG_NOTES? | default "")
 }

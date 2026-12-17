@@ -7,7 +7,7 @@
 # Publish the tag's `CHANGELOG.md` section as its GitHub Release.
 def main [] {
   let tag = $env.GITHUB_REF_NAME
-  let version = ($tag | str replace --regex '^v' "")
+  let version = ($tag | str replace -r '^v' "")
   let notes = (^parse-changelog "CHANGELOG.md" $version)
 
   let prerelease = if ($tag | str contains "-") {

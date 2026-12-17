@@ -136,12 +136,15 @@ def "test check preserves group order across multiple groups including empty gro
 
   let before_summary = ($result.stdout | split row "1 stale, 1 unknown." | first)
   assert (not ($before_summary | str contains "outcome"))
+
   let parts = ($before_summary | split row "\nEmpty\n")
   assert equal ($parts | length) 2
+
   assert ($parts.0 | str contains "First")
   assert ($parts.0 | str contains "alpha")
   assert ($parts.0 | str contains "beta")
   assert (not ($parts.0 | str contains "gamma"))
+
   assert ($parts.1 | str contains "Last")
   assert ($parts.1 | str contains "gamma")
   assert (not ($parts.1 | str contains "alpha"))

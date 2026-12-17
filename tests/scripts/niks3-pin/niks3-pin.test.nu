@@ -28,7 +28,7 @@ def run-niks3-pin [
   --multi-output
 ] {
   let log = ($env.TMPDIR | path join "calls.jsonl")
-  rm --force $log
+  rm -f $log
   let path = ($env.PATH | prepend $env.NU_TEST_STUBS)
   let base_env = {
     PATH: $path

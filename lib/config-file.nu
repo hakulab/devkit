@@ -28,7 +28,7 @@ export def save-atomic [content: string, target: path, --mode: string, --owner: 
     }
     ^mv -f -- $temporary $target
   } catch {|error|
-    rm --force $temporary
+    rm -f $temporary
     error make $error
   }
 }

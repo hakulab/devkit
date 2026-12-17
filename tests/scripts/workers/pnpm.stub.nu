@@ -26,11 +26,11 @@ def --wrapped main [...args: string] {
   }
 
   if $response.stdout? != null {
-    print --no-newline $response.stdout
+    print -n $response.stdout
   }
 
   if $response.stderr? != null {
-    print --stderr --no-newline $response.stderr
+    print -en $response.stderr
   }
 
   let code = ($response.exit_code? | default 0)
