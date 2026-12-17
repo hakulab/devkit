@@ -88,13 +88,12 @@ def "main ruleset" [
   )
 
   let rulesets = $"repos/($repo)/rulesets"
-  let id = (
+  let ids = (
     ^gh api $rulesets
       --paginate
       --jq $"first\(.[] | select\(.name == ($ruleset.name | to json)\) | .id\)"
-    | lines
-    | first
   )
+  let id = ($ids | lines | first)
   let target = if $id == null {
     {
       endpoint: $rulesets

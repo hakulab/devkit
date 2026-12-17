@@ -19,7 +19,7 @@ The [repository settings](../.github/settings/repository.json), [workflow permis
 
 ## Apply the branch ruleset
 
-The command creates the [shared ruleset](../.github/settings/rulesets/main.json) or replaces it in full. If you only need to change the required checks on a customized ruleset, edit its live `required_status_checks` directly. GitHub supports branch rulesets on public repositories and on private repositories with a Pro, Team, or Enterprise plan, while private repositories on the Free plan cannot use rulesets.
+The command creates the [shared ruleset](../.github/settings/rulesets/main.json) or replaces it in full. If you only need to change the required checks on a customized ruleset, edit its live `required_status_checks` directly. GitHub supports branch rulesets on public repositories and on private repositories with a Pro, Team, or Enterprise plan, so skip this command on Free-plan private repositories.
 
 ```bash
 nix run github:hakulab/devkit/v8#github -- ruleset OWNER/REPO
