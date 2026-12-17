@@ -4,6 +4,20 @@
 # Tagged CI
 # ==================================================================================================
 
+def valid-pages [value: any]: nothing -> bool {
+  if ($value | describe) !~ '^(list|table)' {
+    return false
+  }
+
+  $value | all {|page|
+    (
+      ($page | describe | str starts-with "record")
+      and ("workflow_runs" in $page)
+      and (($page.workflow_runs | describe) =~ '^(list|table)')
+    )
+  }
+}
+
 # Wait for a push or dispatched `ci.yml` run to pass on the tagged commit.
 def main [] {
   let poll_interval = (
@@ -25,15 +39,14 @@ def main [] {
     )
     if $api.exit_code != 0 {
       if ($api.stderr | is-not-empty) {
-        print -e --no-newline $api.stderr
+        print -en $api.stderr
       }
       print "::error::Could not read the runs of .github/workflows/ci.yml, which tagged-ci waits for."
       exit 1
     }
 
-    let pages = try {
-      $api.stdout | from json
-    } catch {
+    let pages = (try { $api.stdout | from json })
+    if not (valid-pages $pages) {
       print "::error::Could not read the runs of .github/workflows/ci.yml, which tagged-ci waits for."
       exit 1
     }

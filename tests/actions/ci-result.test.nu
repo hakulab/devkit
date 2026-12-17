@@ -10,15 +10,13 @@ const SCRIPT = path self "../../.github/actions/ci-result/ci-result.nu"
 def run-ci-result [
   pages: list<record>
   --gate-id: string = "100"
-  --exit-code: int = 0
-  --stderr: string = ""
 ] {
   let responses_dir = ($env.TMPDIR | path join "responses")
   mkdir $responses_dir
   {
-    exit_code: $exit_code
+    exit_code: 0
     stdout: ($pages | to json)
-    stderr: $stderr
+    stderr: ""
   }
   | to json
   | save ($responses_dir | path join "default.json")
@@ -61,9 +59,27 @@ def "test passes when all completed jobs succeeded or were skipped" [] {
     run-ci-result [
       {
         jobs: [
-          {id: 1, name: "Nix Check (ubuntu-latest)", run_attempt: 1, status: "completed", conclusion: "success"}
-          {id: 2, name: "macOS Check", run_attempt: 1, status: "completed", conclusion: "skipped"}
-          {id: 100, name: "CI Result", run_attempt: 1, status: "in_progress", conclusion: null}
+          {
+            id: 1
+            name: "Nix Check (ubuntu-latest)"
+            run_attempt: 1
+            status: "completed"
+            conclusion: "success"
+          }
+          {
+            id: 2
+            name: "macOS Check"
+            run_attempt: 1
+            status: "completed"
+            conclusion: "skipped"
+          }
+          {
+            id: 100
+            name: "CI Result"
+            run_attempt: 1
+            status: "in_progress"
+            conclusion: null
+          }
         ]
       }
     ]
@@ -95,9 +111,27 @@ def "test fails with error annotations for failed or cancelled jobs" [] {
     run-ci-result [
       {
         jobs: [
-          {id: 1, name: "Build", run_attempt: 1, status: "completed", conclusion: "failure"}
-          {id: 2, name: "Matrix (macos)", run_attempt: 1, status: "completed", conclusion: "cancelled"}
-          {id: 100, name: "CI Result", run_attempt: 1, status: "in_progress", conclusion: null}
+          {
+            id: 1
+            name: "Build"
+            run_attempt: 1
+            status: "completed"
+            conclusion: "failure"
+          }
+          {
+            id: 2
+            name: "Matrix (macos)"
+            run_attempt: 1
+            status: "completed"
+            conclusion: "cancelled"
+          }
+          {
+            id: 100
+            name: "CI Result"
+            run_attempt: 1
+            status: "in_progress"
+            conclusion: null
+          }
         ]
       }
     ]
@@ -116,13 +150,31 @@ def "test uses the latest run attempt per job name across pages" [] {
     run-ci-result [
       {
         jobs: [
-          {id: 1, name: "Build", run_attempt: 1, status: "completed", conclusion: "failure"}
-          {id: 100, name: "CI Result", run_attempt: 2, status: "in_progress", conclusion: null}
+          {
+            id: 1
+            name: "Build"
+            run_attempt: 1
+            status: "completed"
+            conclusion: "failure"
+          }
+          {
+            id: 100
+            name: "CI Result"
+            run_attempt: 2
+            status: "in_progress"
+            conclusion: null
+          }
         ]
       }
       {
         jobs: [
-          {id: 2, name: "Build", run_attempt: 2, status: "completed", conclusion: "success"}
+          {
+            id: 2
+            name: "Build"
+            run_attempt: 2
+            status: "completed"
+            conclusion: "success"
+          }
         ]
       }
     ]
@@ -140,9 +192,27 @@ def "test ignores jobs outside the gate workflow prefix" [] {
     run-ci-result [
       {
         jobs: [
-          {id: 1, name: "other / Lint", run_attempt: 1, status: "completed", conclusion: "failure"}
-          {id: 2, name: "sub / Test", run_attempt: 1, status: "completed", conclusion: "success"}
-          {id: 100, name: "sub / CI Result", run_attempt: 1, status: "in_progress", conclusion: null}
+          {
+            id: 1
+            name: "other / Lint"
+            run_attempt: 1
+            status: "completed"
+            conclusion: "failure"
+          }
+          {
+            id: 2
+            name: "sub / Test"
+            run_attempt: 1
+            status: "completed"
+            conclusion: "success"
+          }
+          {
+            id: 100
+            name: "sub / CI Result"
+            run_attempt: 1
+            status: "in_progress"
+            conclusion: null
+          }
         ]
       }
     ]
@@ -160,9 +230,27 @@ def "test fails when a job with the gate workflow prefix failed" [] {
     run-ci-result [
       {
         jobs: [
-          {id: 1, name: "other / Lint", run_attempt: 1, status: "completed", conclusion: "failure"}
-          {id: 2, name: "sub / Test", run_attempt: 1, status: "completed", conclusion: "failure"}
-          {id: 100, name: "sub / CI Result", run_attempt: 1, status: "in_progress", conclusion: null}
+          {
+            id: 1
+            name: "other / Lint"
+            run_attempt: 1
+            status: "completed"
+            conclusion: "failure"
+          }
+          {
+            id: 2
+            name: "sub / Test"
+            run_attempt: 1
+            status: "completed"
+            conclusion: "failure"
+          }
+          {
+            id: 100
+            name: "sub / CI Result"
+            run_attempt: 1
+            status: "in_progress"
+            conclusion: null
+          }
         ]
       }
     ]
@@ -180,7 +268,13 @@ def "test errors when the gate job is missing from the workflow run" [] {
     run-ci-result [
       {
         jobs: [
-          {id: 1, name: "Build", run_attempt: 1, status: "completed", conclusion: "success"}
+          {
+            id: 1
+            name: "Build"
+            run_attempt: 1
+            status: "completed"
+            conclusion: "success"
+          }
         ]
       }
     ] --gate-id "999"

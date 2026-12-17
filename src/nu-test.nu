@@ -4,11 +4,15 @@
 # Nushell Test Runner
 # ==================================================================================================
 
-# Nushell does not export its `NU_LIB_DIRS` list to a child, so each child gets it as a string, which
-# a test's own `nu` and `nu-check` processes inherit too.
+# Nushell does not export its `NU_LIB_DIRS` list to a child, so each child gets it as a string,
+# which a test's own `nu` and `nu-check` processes inherit too.
 def nu-run [file: string, body: string, tmp: string, stubs: string]: nothing -> record {
   let lib_dirs = ($env.NU_LIB_DIRS | str join (char esep))
-  with-env {TMPDIR: $tmp, NU_TEST_STUBS: $stubs, NU_LIB_DIRS: $lib_dirs} {
+  with-env {
+    TMPDIR: $tmp
+    NU_TEST_STUBS: $stubs
+    NU_LIB_DIRS: $lib_dirs
+  } {
     (
       ^$nu.current-exe
         --no-config-file
@@ -32,14 +36,14 @@ def install-stubs [source: string, dir: string]: nothing -> nothing {
     let name = (
       $stub
       | path basename
-      | str replace --regex '\.stub\.nu$' ""
+      | str replace -r '\.stub\.nu$' ""
     )
     let target = ($dir | path join $name)
     let raw = (
       open --raw $stub
       | into string
     )
-    let script = ($raw | str replace --regex '^#![^\r\n]*(\r?\n)?' "")
+    let script = ($raw | str replace -r '^#![^\r\n]*(\r?\n)?' "")
     $"#!($nu.current-exe) --no-config-file\n($script)"
     | save $target
     ^chmod +x $target
@@ -58,7 +62,7 @@ def load-failure [file: string, run: record]: nothing -> record {
 # directory with one job per test, or one job carrying the load failure when the file does not load.
 def plan-file [file: string]: nothing -> record {
   let path = ($file | path expand)
-  let scratch = (mktemp --directory)
+  let scratch = (mktemp -d)
   let stubs = ($scratch | path join "stubs")
   let query = "scope commands | where name starts-with 'test ' | get name | to json"
   let found = (nu-run $path $query $scratch $stubs)
@@ -86,14 +90,13 @@ def plan-file [file: string]: nothing -> record {
             let message = (
               "A test name may hold only letters, digits, and `,.:-`, separated by single spaces."
             )
-            [(load-failure $file {
+            load-failure $file {
               exit_code: 1
               stdout: ""
               stderr: $"($name): ($message)"
-            })]
+            }
           }
         }
-        | flatten
       } else {
         let message = "A test file must not print to stdout or exit while it loads."
         [(load-failure $file ($found | update stderr { $in + $message }))]
@@ -119,7 +122,7 @@ def run-job [job: record]: nothing -> record {
     return $job
   }
 
-  let tmp = (mktemp --directory --tmpdir-path $job.scratch)
+  let tmp = (mktemp -d --tmpdir-path $job.scratch)
   {
     file: $job.file
     name: $job.name
@@ -147,7 +150,7 @@ def main [
   # A test may leave a read-only directory in its file's scratch, which `rm` cannot empty.
   for plan in $plans {
     ^chmod -R u+rwx $plan.scratch
-    rm --recursive $plan.scratch
+    rm -r $plan.scratch
   }
 
   for result in $results {

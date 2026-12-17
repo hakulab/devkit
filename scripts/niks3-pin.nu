@@ -84,9 +84,9 @@ def main [] {
         ^$niks3_bin pins create --server-url $server_url $pin.name $store_path
       }
     } catch {|err|
-      rm --force $token_file
+      rm -f $token_file
       error make $err.raw
     }
-    rm --force $token_file
+    rm -f $token_file
   }
 }

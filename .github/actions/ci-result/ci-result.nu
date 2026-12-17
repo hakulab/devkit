@@ -39,7 +39,7 @@ def main [] {
   }
 
   # Jobs of a calling workflow share this run, so check only names with this prefix.
-  let prefix = ($gate.name | str replace --regex '[^/]*$' "")
+  let prefix = ($gate.name | str replace -r '[^/]*$' "")
 
   let failed = (
     $jobs

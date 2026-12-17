@@ -17,7 +17,7 @@ def "test run-script returns complete record for zero and nonzero exits" [] {
     '
     def main [code: int] {
       print "out"
-      print --stderr "err"
+      print -e "err"
       exit $code
     }
     '
@@ -62,7 +62,7 @@ def "test run-script forwards stdin to the child script" [] {
     '
     def main [] {
       let input = ^cat | into binary | decode utf-8
-      print --no-newline $"got:($input)"
+      print -n $"got:($input)"
     }
     '
     | str dedent

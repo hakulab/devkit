@@ -5,8 +5,8 @@ const TEST_DIR = path self "."
 def "test resolves library directories by module name" [] {
   let cases = [
     [command expected];
-    [lib-command "HI hi\n"]
-    [lib-app "HI\n"]
+    ["lib-command" "HI hi\n"]
+    ["lib-app" "HI\n"]
   ]
 
   for case in $cases {
@@ -22,7 +22,7 @@ def "test finds modules through the test check library directories" [] {
   use shout.nu
   use whisper.nu
 
-  assert equal [(shout upper "Ok") (whisper lower "Ok")] [OK ok]
+  assert equal [(shout upper "Ok") (whisper lower "Ok")] ["OK" "ok"]
 }
 
 def "test checks scripts that use library modules" [] {

@@ -112,6 +112,7 @@ def run-workers [
     []
   }
   let outputs = (open --raw $github_output | lines)
+  assert (ls $runner_temp | is-empty) "expected temporary wrangler output files to be cleaned up"
 
   {
     result: $result
@@ -384,6 +385,34 @@ def "test rejects invalid preview URL from wrangler" [] {
 
   assert ($out.result.exit_code != 0) "expected invalid preview URL to fail"
   assert str contains $out.result.stderr "Wrangler returned an invalid preview or deployment URL"
+  assert equal $out.outputs []
+}
+
+def "test cleans up temp file when wrangler preview fails" [] {
+  let event = (pr-event)
+  let gh = {
+    "repos/example/site/pulls/42": {
+      state: "open"
+      head: {sha: $SHA}
+    }
+  }
+  let pnpm = {
+    exec: {
+      stderr: "Wrangler preview failed\n"
+      exit_code: 5
+    }
+  }
+
+  let out = (
+    run-workers
+      --event-name "pull_request"
+      --event $event
+      --gh-responses $gh
+      --pnpm-responses $pnpm
+  )
+
+  assert ($out.result.exit_code != 0) "expected failed wrangler preview to fail"
+  assert str contains $out.result.stderr "Wrangler preview failed"
   assert equal $out.outputs []
 }
 

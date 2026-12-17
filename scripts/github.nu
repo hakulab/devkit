@@ -11,9 +11,15 @@ const ACTIONS_APP_ID = 15368
 def required-check [check: string]: nothing -> record {
   let app_check = ($check | parse --regex '^(?<context>.+)@(?<id>\d+)$')
   if ($app_check | is-empty) {
-    {context: $check, integration_id: $ACTIONS_APP_ID}
+    {
+      context: $check
+      integration_id: $ACTIONS_APP_ID
+    }
   } else {
-    {context: $app_check.0.context, integration_id: ($app_check.0.id | into int)}
+    {
+      context: $app_check.0.context
+      integration_id: ($app_check.0.id | into int)
+    }
   }
 }
 
