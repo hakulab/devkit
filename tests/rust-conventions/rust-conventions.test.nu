@@ -12,12 +12,7 @@ def run-hook [name: string, extra_files: record = {}] {
   let src = ($work | path join "src")
   mkdir $src $home
 
-  (
-    ^git
-      -C $work
-    init
-      -q
-  )
+  ^git -C $work init -q
   ^cp ($FIXTURES | path join $"($name).rs") ($src | path join $"($name).rs")
   for entry in ($extra_files | transpose name content) {
     $entry.content | save ($src | path join $entry.name)
