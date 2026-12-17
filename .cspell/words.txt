@@ -16,6 +16,7 @@ envrc
 eprintdoc
 esac
 esep
+extraheader
 fetchpatch
 fetchurl
 fileset

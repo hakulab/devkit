@@ -1,0 +1,95 @@
+name: Nix Update
+
+on:
+  workflow_call:
+    inputs:
+      packages:
+        description: Whitespace- or newline-separated flake package attribute names to update
+        type: string
+        default: 'default'
+      extra-args:
+        description: Optional whitespace-separated extra flags passed to nix-update
+        type: string
+        default: ''
+      authors:
+        description: Whitespace-separated pull request author logins allowed to trigger updates
+        type: string
+        default: 'renovate[bot]'
+      commit-message:
+        description: Commit message used when package hashes change
+        type: string
+        default: 'chore(nix): update package hashes'
+      commit-author-name:
+        description: Optional Git author and committer name override
+        type: string
+        default: ''
+      commit-author-email:
+        description: Optional Git author and committer email override
+        type: string
+        default: ''
+      submodules:
+        description: Submodules checkout mode passed to actions/checkout
+        type: string
+        default: 'false'
+    secrets:
+      APP_ID:
+        description: GitHub App client ID used to mint a contents-write token
+        required: false
+      APP_PRIVATE_KEY:
+        description: GitHub App private key paired with APP_ID
+        required: false
+      TOKEN:
+        description: Fine-grained personal access token with contents-write access
+        required: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  update:
+    name: Update Nix Hashes
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: nix-update-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    env:
+      HAS_APP_CREDENTIALS: ${{ secrets.APP_ID != '' && secrets.APP_PRIVATE_KEY != '' }}
+
+    steps:
+      - name: Create GitHub App token
+        id: app-token
+        if: ${{ env.HAS_APP_CREDENTIALS == 'true' }}
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          persist-credentials: false
+          submodules: ${{ inputs.submodules }}
+
+      - name: Set up Nix
+        uses: $/.github/actions/setup-nix
+
+      - name: Update Nix hashes
+        uses: $/.github/actions/nix-update
+        with:
+          packages: ${{ inputs.packages }}
+          extra-args: ${{ inputs.extra-args }}
+          authors: ${{ inputs.authors }}
+          commit-message: ${{ inputs.commit-message }}
+          commit-author-name: ${{ inputs.commit-author-name }}
+          commit-author-email: ${{ inputs.commit-author-email }}
+          app-slug: ${{ steps.app-token.outputs.app-slug }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.TOKEN }}

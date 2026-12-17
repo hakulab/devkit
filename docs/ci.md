@@ -49,17 +49,18 @@ When adding checks, keep both of these settings on the gate required by the [bra
 
 ## Configure reusable workflows
 
-| Job                                                         | What belongs here                                   | Caller configuration                                                                                                  |
-| ----------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| [Nix](../.github/workflows/nix.yml)                         | Flake checks and shared hooks                       | Grant `id-token: write`, expose packages under `checks`, and include `preCommit` in the default dev shell             |
-| [Python](../.github/workflows/python.yml)                   | Python tests and coverage                           | Configure pytest in `pyproject.toml`                                                                                  |
-| [Node](../.github/workflows/node.yml)                       | Node tests and coverage                             | Define the package's `test` script                                                                                    |
-| [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, and optional MSRV checks     | Set `msrv: true` for the `msrv` shell or `all_features: true` to test all features                                    |
-| [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment        | Grant `id-token: write`, define `deploy`, and pass `CLOUDFLARE_API_TOKEN` ([Workers](#deploy-a-cloudflare-worker))    |
-| [Workers preview](../.github/workflows/workers-preview.yml) | Pull request Workers preview deployment and comment | Grant `pull-requests: write` and pass `CLOUDFLARE_API_TOKEN` ([Previews](#deploy-and-clean-up-pull-request-previews)) |
-| [Workers cleanup](../.github/workflows/workers-cleanup.yml) | Pull request Workers preview cleanup and comment    | Call on `pull_request: closed` with `pull-requests: write` ([Previews](#deploy-and-clean-up-pull-request-previews))   |
-| [Project job](#add-project-jobs)                            | Project builds, packaging, or native Windows checks | Use the project toolchain and upload artifacts a later job consumes                                                   |
-| [CI Result](../.github/actions/ci-result/action.yml)        | One required status for all check jobs              | Keep the job name `CI Result` and grant `actions: read`                                                               |
+| Job                                                         | What belongs here                                         | Caller configuration                                                                                                  |
+| ----------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [Nix](../.github/workflows/nix.yml)                         | Flake checks and shared hooks                             | Grant `id-token: write`, expose packages under `checks`, and include `preCommit` in the default dev shell             |
+| [Nix Update](../.github/workflows/nix-update.yml)           | Automated Nix fixed-output hash refresh on dependency PRs | Grant `id-token: write` and pass `APP_ID` / `APP_PRIVATE_KEY` or `TOKEN` ([Nix hashes](#refresh-nix-hashes))          |
+| [Python](../.github/workflows/python.yml)                   | Python tests and coverage                                 | Configure pytest in `pyproject.toml`                                                                                  |
+| [Node](../.github/workflows/node.yml)                       | Node tests and coverage                                   | Define the package's `test` script                                                                                    |
+| [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, and optional MSRV checks           | Set `msrv: true` for the `msrv` shell or `all_features: true` to test all features                                    |
+| [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment              | Grant `id-token: write`, define `deploy`, and pass `CLOUDFLARE_API_TOKEN` ([Workers](#deploy-a-cloudflare-worker))    |
+| [Workers preview](../.github/workflows/workers-preview.yml) | Pull request Workers preview deployment and comment       | Grant `pull-requests: write` and pass `CLOUDFLARE_API_TOKEN` ([Previews](#deploy-and-clean-up-pull-request-previews)) |
+| [Workers cleanup](../.github/workflows/workers-cleanup.yml) | Pull request Workers preview cleanup and comment          | Call on `pull_request: closed` with `pull-requests: write` ([Previews](#deploy-and-clean-up-pull-request-previews))   |
+| [Project job](#add-project-jobs)                            | Project builds, packaging, or native Windows checks       | Use the project toolchain and upload artifacts a later job consumes                                                   |
+| [CI Result](../.github/actions/ci-result/action.yml)        | One required status for all check jobs                    | Keep the job name `CI Result` and grant `actions: read`                                                               |
 
 ### Choose platforms
 
@@ -79,7 +80,7 @@ Pass `submodules: true` if the build needs first-level submodules. Shared checko
 
 ### Cache builds
 
-`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. It pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC when the calling job grants `id-token: write`. Callers of reusable workflows that declare `id-token: write` (`nix.yml`, `workers-deploy.yml`, `nix-cache.yml`, `release.yml`, and the language workflows) must grant that permission.
+`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. It pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC when the calling job grants `id-token: write`. Callers of reusable workflows that declare `id-token: write` (`nix.yml`, `nix-update.yml`, `workers-deploy.yml`, `nix-cache.yml`, `release.yml`, and the language workflows) must grant that permission.
 
 ### Pin store paths
 
@@ -125,6 +126,34 @@ Keep tool flags in the tool's configuration so contributors and CI can use the s
 A check belongs in `nix flake check` only when it runs offline, uses dependencies that Nix supplies without a hash to maintain, and needs no build cache. A language build in the sandbox starts without its usual build cache, and if Renovate changes the fetched dependencies, their fixed-output hash needs updating. `dk.nuTests` meets these conditions for the [Nushell tests](nu-test.md), so Nushell needs no language job.
 
 Keep a published package in `checks` when Renovate maintains its fixed-output hash. The check catches stale hashes, so [refresh the hash on the Renovate pull request](renovate.md#refresh-nix-dependency-hashes) before merging.
+
+## Refresh Nix hashes
+
+Call [`nix-update.yml`](../.github/workflows/nix-update.yml) from a `pull_request` workflow to refresh fixed-output derivation hashes (`fetchPnpmDeps`, `vendorHash`, `npmDepsHash`, `cargoHash`) on same-repository dependency pull requests. Pass a GitHub App's `APP_ID` and `APP_PRIVATE_KEY` (preferred) or a fine-grained `TOKEN` with `contents: write` so pushed commits re-trigger `pull_request` CI.
+
+```yaml
+# .github/workflows/nix-update.yml
+name: Nix Update
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  nix-update:
+    uses: hakulab/devkit/.github/workflows/nix-update.yml@v8
+    with:
+      packages: default
+    secrets:
+      APP_ID: ${{ secrets.NIX_UPDATE_APP_ID }}
+      APP_PRIVATE_KEY: ${{ secrets.NIX_UPDATE_APP_PRIVATE_KEY }}
+```
+
+The workflow skips pull requests from forks, pull requests whose author is not in `authors` (default `renovate[bot]`), and branches whose `HEAD` commit author email already matches the bot identity. It stages only tracked modifications and exits cleanly when no hashes changed. See [`nix-update.yml`](../.github/workflows/nix-update.yml) for all inputs and [Renovate hash refreshes](renovate.md#refresh-nix-dependency-hashes) for `gitIgnoredAuthors` configuration.
 
 ## Language jobs
 
