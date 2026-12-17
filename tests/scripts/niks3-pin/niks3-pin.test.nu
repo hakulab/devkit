@@ -245,10 +245,7 @@ def "test rejects multi-output nix build before auth and niks3" [] {
       --multi-output
   )
 
-  let expected_err = (
-    "Expected a single output path for .#default, got 2. "
-    + "Select one output such as .#default.out.\n"
-  )
+  let expected_err = "Expected a single output path for .#default, got 2. Select one output such as .#default.out.\n"
   assert equal $out.result.exit_code 1
   assert equal $out.result.stdout ""
   assert equal $out.result.stderr $expected_err

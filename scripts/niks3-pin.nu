@@ -60,10 +60,7 @@ def main [] {
       | where ($it | is-not-empty)
     )
     if ($paths | length) != 1 {
-      print -e (
-        $"Expected a single output path for ($pin.installable), got ($paths | length). "
-        + "Select one output such as .#default.out."
-      )
+      print -e $"Expected a single output path for ($pin.installable), got ($paths | length). Select one output such as .#default.out."
       exit 1
     }
     let store_path = $paths.0
