@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [8.1.0] - 2026-12-17
+
+### Added
+
+- _(hooks)_ Consumers can enable the opt-in `rust-conventions` pre-commit hook (`hooks.rust-conventions.enable = true`) to run five `ast-grep` rules on Rust files (`rust-function-scoped-use`, `rust-indoc-closing-layout`, `rust-indoc-trim`, `rust-let-underscore`, and `rust-qualified-macro`), with inline `// ast-grep-ignore: <rule-id>` suppressions supported. ([#188](https://github.com/hakulab/devkit/pull/188))
+
+### Fixed
+
+- _(nushell)_ `tagged-ci` validates its parsed JSON payload shape so empty stdout, `"null"`, plain text, or malformed objects report a clear action error. `workers` removes its temporary `WRANGLER_OUTPUT_FILE_PATH` file on early exit or `pnpm` failure, and `pin-check` flattens `(group, row)` work items into a single `par-each --keep-order` pool while preserving group order and empty groups. ([#189](https://github.com/hakulab/devkit/pull/189))
+
+[8.1.0]: https://github.com/hakulab/devkit/compare/v8.0.0...v8.1.0
+
 ## [8.0.0] - 2026-12-16
 
 ### Breaking changes
