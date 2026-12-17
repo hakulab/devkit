@@ -63,8 +63,8 @@ def "test flags indoc-qualified-macro" [] {
   assert-rule "indoc-qualified-macro" 4
 }
 
-def "test flags indoc-trim-newline" [] {
-  assert-rule "indoc-trim-newline" 6
+def "test flags indoc-trim" [] {
+  assert-rule "indoc-trim" 8
 }
 
 def "test flags let-underscore" [] {

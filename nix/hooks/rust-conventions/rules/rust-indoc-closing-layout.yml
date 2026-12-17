@@ -7,7 +7,7 @@ rule:
   all:
     - has:
         field: macro
-        regex: '^((::)?indoc::)?(indoc|formatdoc|writedoc)$'
+        regex: '(^|::)(indoc|formatdoc|writedoc|printdoc|eprintdoc)$'
     - has:
         kind: token_tree
         any:

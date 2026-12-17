@@ -12,6 +12,7 @@ dont
 endfor
 endmacro
 envrc
+eprintdoc
 esac
 esep
 fetchpatch
@@ -42,6 +43,7 @@ pkgs
 pname
 postprocessors
 prek
+printdoc
 pypi
 pyproject
 pytest

@@ -71,8 +71,7 @@ mod tests {
             hello
         "#};
 
-        _ = indoc! { "hello" }.trim_end_matches(' ');
-        _ = indoc! { "hello" }.trim_end();
+        _ = indoc! { "hello" }.len();
         _ = text.trim_end_matches('\n');
         _ = text.trim_ascii_end();
 
@@ -91,7 +90,7 @@ mod tests {
             hello
             world"};
 
-        // ast-grep-ignore: rust-indoc-trim-newline
+        // ast-grep-ignore: rust-indoc-trim
         _ = indoc! { "hello" }.trim_end_matches('\n');
 
         // ast-grep-ignore: rust-indoc-qualified-macro
