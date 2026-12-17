@@ -59,12 +59,7 @@ def main [] {
 
   let token = ($env.GH_TOKEN? | default "" | str trim)
   if ($token | is-empty) {
-    error make {
-      msg: (
-        "GH_TOKEN is required. Configure APP_ID and APP_PRIVATE_KEY, or TOKEN, "
-        + "so pushed commits re-trigger pull_request CI"
-      )
-    }
+    error make {msg: "GH_TOKEN is required. Configure APP_ID and APP_PRIVATE_KEY, or TOKEN, so pushed commits re-trigger pull_request CI"}
   }
 
   let head_ref = ($env.HEAD_REF? | default "" | str trim)
@@ -85,10 +80,7 @@ def main [] {
 
   let last_email = (^git log -1 --format=%ae | str trim)
   if $last_email == $author.email {
-    print (
-      $"::notice::Skipping nix-update because HEAD commit author ($last_email) "
-      + "already matches bot email"
-    )
+    print $"::notice::Skipping nix-update because HEAD commit author ($last_email) already matches bot email"
     return
   }
 
