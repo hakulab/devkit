@@ -80,23 +80,9 @@ Pass `submodules: true` if the build needs first-level submodules. Shared checko
 
 ### Cache builds
 
-`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. When `github.event.repository.visibility == 'public'`, it pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC if the calling job grants `id-token: write`. On non-public repositories, `setup-nix` skips `niks3` while keeping read-only substitution from `https://cache.hakula.xyz`.
+`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. On public repositories, it pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC when the calling job grants `id-token: write`. On non-public repositories, `setup-nix` skips `niks3` while keeping read-only substitution, and `nix-cache.yml` builds `.#default.out` on both platforms without pinning.
 
-During private releases through `nix-cache.yml` (called directly or via `release.yml`), `nix-cache.yml` builds `.#default.out` on both platforms while skipping `niks3` pinning.
-
-`nix.yml` and `rust.yml` omit workflow-level `permissions` and inherit the calling job's permissions, so private repositories can declare only `contents: read`, while public repositories also grant `id-token: write`. In `rust.yml`, coverage and Codecov OIDC upload also require a public repository, so private repositories never request OIDC tokens or upload to Codecov even without `coverage: false`. Because `nix.yml` and `rust.yml` do not narrow inherited permissions, declare explicit minimal `permissions` on the caller workflow or job. `python.yml`, `node.yml`, `workers-deploy.yml`, `nix-cache.yml`, and `release.yml` declare `id-token: write`, so their callers must grant that permission.
-
-```yaml
-permissions:
-  contents: read
-
-jobs:
-  nix:
-    uses: hakulab/devkit/.github/workflows/nix.yml@v8
-
-  rust:
-    uses: hakulab/devkit/.github/workflows/rust.yml@v8
-```
+`nix.yml` and `rust.yml` inherit caller permissions, so private repositories need only `contents: read` while public repositories also grant `id-token: write` for `niks3` and Codecov OIDC. Keep caller permissions minimal because these workflows do not narrow them.
 
 ### Pin store paths
 
@@ -172,7 +158,7 @@ The workflow skips pull requests from forks, pull requests whose author is not i
 
 ## Language jobs
 
-Use a language job for checks that the Nix job does not already cover, and list it in `CI Result`'s `needs`. `python.yml` and `node.yml` declare `id-token: write` even with `coverage: false`, so their calling jobs must grant that permission for `niks3` cache pushes and Codecov OIDC. `rust.yml` inherits the calling job's permissions and needs `id-token: write` only on public repositories. Use the same call pattern for Node and Rust.
+Use a language job for checks that the Nix job does not already cover, and list it in `CI Result`'s `needs`. `python.yml` and `node.yml` require `id-token: write` even with `coverage: false`, while `rust.yml` needs it only on public repositories. Use the same call pattern for Node and Rust.
 
 Give native cold builds the full default GitHub job timeout and pass `--print-build-logs` the first time a job enters a dev shell. For Rust, build the shell before restoring the Cargo cache so progress stays visible during toolchain discovery.
 
@@ -266,9 +252,7 @@ in
 
 Because `cargo llvm-cov` skips doc tests, the coverage job runs them separately with `cargo test --locked --doc`. Pass `coverage: false` for a workspace without a library target, where that command would fail.
 
-On Linux, `rust.yml` runs `cargo doc --locked --no-deps --workspace` by default, respecting `[build] warnings = "deny"` in `.cargo/config.toml`. When `deny.toml` is present at the repository root, it also runs `cargo deny --locked --workspace check` on Linux (requiring `pkgs.cargo-deny` in `devShells.default`, and skipping cleanly when `deny.toml` is absent). If `deny.toml` checks licenses, set `[licenses].allow` because `cargo-deny`'s default allowlist is empty.
-
-Pass `all_features: true` to forward `--all-features` to every Cargo command, including the doc and `cargo-deny` checks, and pass `msrv: true` to also run the MSRV check in `devShells.msrv`.
+On Linux, `rust.yml` runs workspace `cargo doc` by default and `cargo deny check` when `deny.toml` is present (requiring `pkgs.cargo-deny` in `devShells.default`). Pass `all_features: true` to forward `--all-features` to the Cargo checks, and `msrv: true` to run the MSRV check in `devShells.msrv`.
 
 ### Coverage
 
