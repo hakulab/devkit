@@ -4,6 +4,9 @@ description: Install Nix and configure the hakula niks3 binary cache
 inputs:
   extra_nix_config:
     description: Additional Nix configuration lines, appended after the action's defaults
+  niks3:
+    description: Set up niks3 for OIDC binary cache pushes and pinning
+    default: 'true'
   niks3_server_url:
     description: niks3 server URL
     default: 'https://niks3.hakula.xyz'
@@ -32,6 +35,13 @@ runs:
 
     - name: Set up niks3
       id: niks3
+      # Skip when disabled or when a private repository targets the public cache, so private store
+      # paths are never pushed to cache.hakula.xyz and zero-OIDC jobs do not request an OIDC token.
+      if: >-
+        ${{ inputs.niks3 == 'true' && !(
+          github.event.repository.private == true &&
+          inputs.niks3_server_url == 'https://niks3.hakula.xyz'
+        ) }}
       # Also covers the action's post step, which pushes the job's builds.
       continue-on-error: true
       uses: Mic92/niks3-action@v1

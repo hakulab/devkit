@@ -11,6 +11,14 @@ on:
         description: Measure test coverage with `cargo llvm-cov` and upload it to Codecov
         type: boolean
         default: true
+      deny:
+        description: Check dependencies, licenses, and advisories with `cargo deny check`
+        type: boolean
+        default: false
+      doc:
+        description: Build documentation with `cargo doc --locked --no-deps`
+        type: boolean
+        default: false
       macos:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
@@ -19,6 +27,10 @@ on:
         description: Also check the MSRV in the `msrv` dev shell
         type: boolean
         default: false
+      niks3:
+        description: Push default-branch builds to the niks3 binary cache via OIDC
+        type: boolean
+        default: true
       sparse-checkout:
         description: Non-cone sparse-checkout patterns passed to actions/checkout
         type: string
@@ -28,9 +40,8 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: read
-  id-token: write
+# Callers control permissions: grant `contents: read`, plus `id-token: write` when `niks3` or
+# `coverage` is true.
 
 jobs:
   rust:
@@ -65,6 +76,8 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
+        with:
+          niks3: ${{ inputs.niks3 }}
 
       - name: Build dev shell
         run: |
@@ -110,6 +123,22 @@ jobs:
             --doc \
             ${{ inputs.all_features && '--all-features' || '' }}
 
+      - name: Check docs
+        if: ${{ inputs.doc && matrix.os == 'Linux' }}
+        run: |
+          nix develop -c cargo doc \
+            --locked \
+            --no-deps \
+            ${{ inputs.all_features && '--all-features' || '' }}
+
+      - name: Check dependencies
+        if: ${{ inputs.deny && matrix.os == 'Linux' }}
+        run: |
+          nix develop -c cargo deny \
+            --locked \
+            ${{ inputs.all_features && '--all-features' || '' }} \
+            check
+
   msrv:
     name: MSRV Check
     if: ${{ inputs.msrv }}
@@ -126,6 +155,8 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
+        with:
+          niks3: ${{ inputs.niks3 }}
 
       - name: Build dev shell
         run: |
