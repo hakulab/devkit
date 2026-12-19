@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - _(ci)_ `rust.yml` now runs `cargo doc` on Linux. Fix documentation warnings if your project treats them as errors. ([#196](https://github.com/hakulab/devkit/pull/196))
 - _(ci)_ If the repository root contains `deny.toml`, `rust.yml` also runs `cargo deny` on Linux. Add `pkgs.cargo-deny` to the default dev shell and resolve any policy violations. ([#196](https://github.com/hakulab/devkit/pull/196))
 - _(ci)_ `nix.yml` and `rust.yml` now inherit caller permissions. Grant the calling job `contents: read` and add `id-token: write` only on public repositories. ([#196](https://github.com/hakulab/devkit/pull/196))
+- _(ci)_ `setup-nix` now gives non-public repositories read-only cache access. Run `niks3-pin` steps that use its outputs only when `github.event.repository.visibility == 'public'`. Keep required builds in separate steps so they still run without pinning. ([#196](https://github.com/hakulab/devkit/pull/196))
 - _(github)_ `github ruleset` no longer accepts `--private`. For private repositories, drop the flag on GitHub Pro, Team, or Enterprise and skip the command on GitHub Free. The `settings` command still accepts the flag. ([#195](https://github.com/hakulab/devkit/pull/195))
 
 ### Fixed
@@ -19,7 +20,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- _(ci)_ Only public repositories upload builds to `niks3` and pin them. Other repositories retain read-only cache access. ([#196](https://github.com/hakulab/devkit/pull/196))
 - _(ci)_ `rust.yml` measures coverage and uploads it to Codecov only on public repositories with coverage enabled. Otherwise it runs `cargo test`. ([#196](https://github.com/hakulab/devkit/pull/196))
 
 [9.0.0]: https://github.com/hakulab/devkit/compare/v8.2.0...v9.0.0
