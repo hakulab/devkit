@@ -7,6 +7,10 @@ on:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
         default: 'non-pr'
+      niks3:
+        description: Push default-branch builds to the niks3 binary cache via OIDC
+        type: boolean
+        default: true
       sparse-checkout:
         description: Non-cone sparse-checkout patterns passed to actions/checkout
         type: string
@@ -16,9 +20,7 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: read
-  id-token: write
+# Callers control permissions: grant `contents: read`, plus `id-token: write` when `niks3` is true.
 
 jobs:
   nix:
@@ -53,6 +55,8 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
+        with:
+          niks3: ${{ inputs.niks3 }}
 
       - name: Run flake check
         run: |
