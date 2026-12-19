@@ -97,6 +97,10 @@ jobs:
               --lcov \
               --output-path lcov.info \
               ${{ inputs.all_features && '--all-features' || '' }}
+            nix develop -c cargo test \
+              --locked \
+              --doc \
+              ${{ inputs.all_features && '--all-features' || '' }}
           else
             nix develop -c cargo test \
               --locked \
@@ -109,14 +113,6 @@ jobs:
         with:
           files: lcov.info
           use_oidc: true
-
-      - name: Run doc tests
-        if: ${{ inputs.coverage && github.event.repository.visibility == 'public' }}
-        run: |
-          nix develop -c cargo test \
-            --locked \
-            --doc \
-            ${{ inputs.all_features && '--all-features' || '' }}
 
       - name: Check docs
         if: ${{ matrix.os == 'Linux' }}
