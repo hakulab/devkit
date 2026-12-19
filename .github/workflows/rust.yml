@@ -28,9 +28,8 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: read
-  id-token: write
+# Callers control permissions: grant `contents: read`, plus `id-token: write` on public repositories
+# for `niks3` cache pushes and Codecov OIDC.
 
 jobs:
   rust:
@@ -89,26 +88,49 @@ jobs:
             ${{ inputs.all_features && '--all-features' || '' }}
 
       - name: Run tests
+        env:
+          COVERAGE: ${{ inputs.coverage && github.event.repository.visibility == 'public' }}
         run: |
-          nix develop -c cargo ${{ inputs.coverage && 'llvm-cov' || 'test' }} \
-            --locked \
-            ${{ inputs.all_features && '--all-features' || '' }} \
-            ${{ inputs.coverage && '--lcov --output-path lcov.info' || '' }}
+          if [[ "$COVERAGE" == "true" ]]; then
+            nix develop -c cargo llvm-cov \
+              --locked \
+              --lcov \
+              --output-path lcov.info \
+              ${{ inputs.all_features && '--all-features' || '' }}
+            nix develop -c cargo test \
+              --locked \
+              --doc \
+              ${{ inputs.all_features && '--all-features' || '' }}
+          else
+            nix develop -c cargo test \
+              --locked \
+              ${{ inputs.all_features && '--all-features' || '' }}
+          fi
 
       - name: Upload to Codecov
-        if: ${{ inputs.coverage }}
+        if: ${{ inputs.coverage && github.event.repository.visibility == 'public' }}
         uses: codecov/codecov-action@v7
         with:
           files: lcov.info
           use_oidc: true
 
-      - name: Run doc tests
-        if: ${{ inputs.coverage }}
+      - name: Check docs
+        if: ${{ matrix.os == 'Linux' }}
         run: |
-          nix develop -c cargo test \
+          nix develop -c cargo doc \
             --locked \
-            --doc \
+            --no-deps \
+            --workspace \
             ${{ inputs.all_features && '--all-features' || '' }}
+
+      - name: Check dependencies
+        if: ${{ matrix.os == 'Linux' && hashFiles('deny.toml') != '' }}
+        run: |
+          nix develop -c cargo deny \
+            --locked \
+            --workspace \
+            ${{ inputs.all_features && '--all-features' || '' }} \
+            check
 
   msrv:
     name: MSRV Check

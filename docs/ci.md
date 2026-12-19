@@ -49,18 +49,18 @@ When adding checks, keep both of these settings on the gate required by the [bra
 
 ## Configure reusable workflows
 
-| Job                                                         | What belongs here                                         | Caller configuration                                                                                                  |
-| ----------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| [Nix](../.github/workflows/nix.yml)                         | Flake checks and shared hooks                             | Grant `id-token: write`, expose packages under `checks`, and include `preCommit` in the default dev shell             |
-| [Nix Update](../.github/workflows/nix-update.yml)           | Automated Nix fixed-output hash refresh on dependency PRs | Pass `APP_ID` / `APP_PRIVATE_KEY` or `TOKEN` ([Nix hashes](#refresh-nix-hashes))                                      |
-| [Python](../.github/workflows/python.yml)                   | Python tests and coverage                                 | Configure pytest in `pyproject.toml`                                                                                  |
-| [Node](../.github/workflows/node.yml)                       | Node tests and coverage                                   | Define the package's `test` script                                                                                    |
-| [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, and optional MSRV checks           | Set `msrv: true` for the `msrv` shell or `all_features: true` to test all features                                    |
-| [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment              | Grant `id-token: write`, define `deploy`, and pass `CLOUDFLARE_API_TOKEN` ([Workers](#deploy-a-cloudflare-worker))    |
-| [Workers preview](../.github/workflows/workers-preview.yml) | Pull request Workers preview deployment and comment       | Grant `pull-requests: write` and pass `CLOUDFLARE_API_TOKEN` ([Previews](#deploy-and-clean-up-pull-request-previews)) |
-| [Workers cleanup](../.github/workflows/workers-cleanup.yml) | Pull request Workers preview cleanup and comment          | Call on `pull_request: closed` with `pull-requests: write` ([Previews](#deploy-and-clean-up-pull-request-previews))   |
-| [Project job](#add-project-jobs)                            | Project builds, packaging, or native Windows checks       | Use the project toolchain and upload artifacts a later job consumes                                                   |
-| [CI Result](../.github/actions/ci-result/action.yml)        | One required status for all check jobs                    | Keep the job name `CI Result` and grant `actions: read`                                                               |
+| Job                                                         | What belongs here                                         | Caller configuration                                                                                                                                |
+| ----------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Nix](../.github/workflows/nix.yml)                         | Flake checks and shared hooks                             | Grant `id-token: write` on public repositories, expose packages under `checks`, and include `preCommit` in the default dev shell                    |
+| [Nix Update](../.github/workflows/nix-update.yml)           | Automated Nix fixed-output hash refresh on dependency PRs | Pass `APP_ID` / `APP_PRIVATE_KEY` or `TOKEN` ([Nix hashes](#refresh-nix-hashes))                                                                    |
+| [Python](../.github/workflows/python.yml)                   | Python tests and coverage                                 | Configure pytest in `pyproject.toml`                                                                                                                |
+| [Node](../.github/workflows/node.yml)                       | Node tests and coverage                                   | Define the package's `test` script                                                                                                                  |
+| [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, docs, dependency, and MSRV checks  | Grant `id-token: write` on public repositories, add `deny.toml` for `cargo-deny`, and pass `msrv: true`, `all_features: true`, or `coverage: false` |
+| [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment              | Grant `id-token: write`, define `deploy`, and pass `CLOUDFLARE_API_TOKEN` ([Workers](#deploy-a-cloudflare-worker))                                  |
+| [Workers preview](../.github/workflows/workers-preview.yml) | Pull request Workers preview deployment and comment       | Grant `pull-requests: write` and pass `CLOUDFLARE_API_TOKEN` ([Previews](#deploy-and-clean-up-pull-request-previews))                               |
+| [Workers cleanup](../.github/workflows/workers-cleanup.yml) | Pull request Workers preview cleanup and comment          | Call on `pull_request: closed` with `pull-requests: write` ([Previews](#deploy-and-clean-up-pull-request-previews))                                 |
+| [Project job](#add-project-jobs)                            | Project builds, packaging, or native Windows checks       | Use the project toolchain and upload artifacts a later job consumes                                                                                 |
+| [CI Result](../.github/actions/ci-result/action.yml)        | One required status for all check jobs                    | Keep the job name `CI Result` and grant `actions: read`                                                                                             |
 
 ### Choose platforms
 
@@ -80,13 +80,15 @@ Pass `submodules: true` if the build needs first-level submodules. Shared checko
 
 ### Cache builds
 
-`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. It pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC when the calling job grants `id-token: write`. Callers of reusable workflows that declare `id-token: write` (`nix.yml`, `workers-deploy.yml`, `nix-cache.yml`, `release.yml`, and the language workflows) must grant that permission.
+`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. On public repositories, it pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC when the calling job grants `id-token: write`. On non-public repositories, `setup-nix` skips `niks3` while keeping read-only substitution, and `nix-cache.yml` builds `.#default.out` on both platforms without pinning.
+
+`nix.yml` and `rust.yml` inherit caller permissions, so private repositories need only `contents: read` while public repositories also grant `id-token: write` for `niks3` and Codecov OIDC. Keep caller permissions minimal because these workflows do not narrow them.
 
 ### Pin store paths
 
 To preserve a flake output through cache garbage collection, pin it from a checkout that contains it. If builds can finish out of order, check the current branch head before pinning so an older run cannot replace a newer pin.
 
-To pin outputs in `niks3`, grant `id-token: write` on the job, give the `setup-nix` step an `id`, and pass `steps.<id>.outputs.niks3_binary_dir` and `steps.<id>.outputs.niks3_auth_token_script` to `niks3-pin`.
+To pin outputs in `niks3` on a public repository, grant `id-token: write` on the job, give the `setup-nix` step an `id`, and pass `steps.<id>.outputs.niks3_binary_dir` and `steps.<id>.outputs.niks3_auth_token_script` to `niks3-pin`.
 
 ```yaml
 - name: Set up Nix
@@ -94,7 +96,7 @@ To pin outputs in `niks3`, grant `id-token: write` on the job, give the `setup-n
   uses: hakulab/devkit/.github/actions/setup-nix@v8
 
 - name: Pin critical store paths in niks3
-  if: github.ref == 'refs/heads/main'
+  if: ${{ github.ref == 'refs/heads/main' && github.event.repository.visibility == 'public' }}
   uses: hakulab/devkit/.github/actions/niks3-pin@v8
   with:
     pins: '{"my-tool-main-x86_64-linux": ".#default"}'
@@ -156,7 +158,7 @@ The workflow skips pull requests from forks, pull requests whose author is not i
 
 ## Language jobs
 
-Use a language job for checks that the Nix job does not already cover, and list it in `CI Result`'s `needs`. The calling job must grant `id-token: write` for `niks3` cache pushes and Codecov OIDC even with `coverage: false`, because each language workflow declares that permission. Use the same call pattern for Node and Rust.
+Use a language job for checks that the Nix job does not already cover, and list it in `CI Result`'s `needs`. `python.yml` and `node.yml` require `id-token: write` even with `coverage: false`, while `rust.yml` needs it only on public repositories. Use the same call pattern for Node and Rust.
 
 Give native cold builds the full default GitHub job timeout and pass `--print-build-logs` the first time a job enters a dev shell. For Rust, build the shell before restoring the Cargo cache so progress stays visible during toolchain discovery.
 
@@ -220,7 +222,7 @@ For `cargo llvm-cov`, add LLVM's tools to the toolchain pinned in `rust-toolchai
 components = ["clippy", "llvm-tools-preview", "rustfmt"]
 ```
 
-Add `cargo-llvm-cov` to the default dev shell. For the `msrv` shell, derive the rust-overlay toolchain from the workspace's `rust-version` so you only need to maintain the MSRV in one place.
+Add `cargo-llvm-cov` to the default dev shell, and add `cargo-deny` when the repository has a `deny.toml`. For the `msrv` shell, derive the rust-overlay toolchain from the workspace's `rust-version` so you only need to maintain the MSRV in one place.
 
 ```nix
 let
@@ -232,6 +234,7 @@ in
   devShells.default = pkgs.mkShell {
     packages = [
       rustToolchain
+      pkgs.cargo-deny
       pkgs.cargo-llvm-cov
     ];
     inputsFrom = [
@@ -248,6 +251,8 @@ in
 ```
 
 Because `cargo llvm-cov` skips doc tests, the coverage job runs them separately with `cargo test --locked --doc`. Pass `coverage: false` for a workspace without a library target, where that command would fail.
+
+On Linux, `rust.yml` runs workspace `cargo doc` by default and `cargo deny check` when `deny.toml` is present (requiring `pkgs.cargo-deny` in `devShells.default`). Pass `all_features: true` to forward `--all-features` to the Cargo checks, and `msrv: true` to run the MSRV check in `devShells.msrv`.
 
 ### Coverage
 

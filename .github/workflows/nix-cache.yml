@@ -34,8 +34,16 @@ jobs:
         uses: $/.github/actions/setup-nix
 
       - name: Build and pin package
+        if: ${{ github.event.repository.visibility == 'public' }}
         uses: $/.github/actions/niks3-pin
         with:
           pins: '{"${{ env.PIN_NAME }}": ".#default.out"}'
           niks3_bin: ${{ steps.nix.outputs.niks3_binary_dir }}/niks3
           auth_token_script: ${{ steps.nix.outputs.niks3_auth_token_script }}
+
+      - name: Build package
+        if: ${{ github.event.repository.visibility != 'public' }}
+        run: |
+          nix build .#default.out \
+            --no-link \
+            --print-build-logs

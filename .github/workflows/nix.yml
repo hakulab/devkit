@@ -16,9 +16,8 @@ on:
         type: boolean
         default: false
 
-permissions:
-  contents: read
-  id-token: write
+# Callers control permissions: grant `contents: read`, plus `id-token: write` on public repositories
+# for `niks3` cache pushes.
 
 jobs:
   nix:
