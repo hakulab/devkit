@@ -80,7 +80,9 @@ Pass `submodules: true` if the build needs first-level submodules. Shared checko
 
 ### Cache builds
 
-`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. It pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC when the calling job grants `id-token: write`. Pass `niks3: false` to skip `niks3` pushes while keeping read-only substitution from `https://cache.hakula.xyz`. As a safeguard, `setup-nix` also skips `niks3` automatically when a private repository targets the default `https://niks3.hakula.xyz` server, though private repositories should still pass `niks3: false` explicitly so the intent stays clear across events such as `schedule`.
+`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. It pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC when the calling job grants `id-token: write`. Pass `niks3: false` to skip `niks3` pushes while keeping read-only substitution from `https://cache.hakula.xyz`. As a safeguard, `setup-nix` also skips `niks3` automatically when a private repository targets the public `niks3.hakula.xyz` host, regardless of trailing slash, default port, or letter case, though private repositories should still pass `niks3: false` explicitly so the intent stays clear across events such as `schedule`.
+
+During private releases through `nix-cache.yml` (called directly or via `release.yml`), `nix-cache.yml` still builds `.#default.out` on both platforms while skipping public pinning so releases succeed without pushing to `https://cache.hakula.xyz`. To push or pin to a private `niks3` cache from a private repository, pass the private server URL to `setup-nix` via `niks3_server_url` and pass the matching `server_url` to `niks3-pin`.
 
 `nix.yml` and `rust.yml` omit workflow-level `permissions` and inherit the calling job's permissions, so a zero-OIDC caller can grant only `contents: read` and pass `niks3: false` (along with `coverage: false` on `rust.yml`). Because they do not narrow inherited permissions, declare explicit minimal `permissions` on the caller workflow or job. `python.yml`, `node.yml`, `workers-deploy.yml`, `nix-cache.yml`, and `release.yml` declare `id-token: write`, so callers must grant that permission.
 
@@ -123,7 +125,7 @@ To pin outputs in `niks3`, grant `id-token: write` on the job, give the `setup-n
     auth_token_script: ${{ steps.nix.outputs.niks3_auth_token_script }}
 ```
 
-Set `server_url` to override the default `https://niks3.hakula.xyz`. See the [`niks3-pin` inputs](../.github/actions/niks3-pin/action.yml).
+Set `server_url` to override the default `https://niks3.hakula.xyz`. When overriding the server for a private cache, pass the same URL to both `setup-nix` (`niks3_server_url`) and `niks3-pin` (`server_url`). See the [`niks3-pin` inputs](../.github/actions/niks3-pin/action.yml).
 
 ## Run Nix checks
 
@@ -273,8 +275,8 @@ Because `cargo llvm-cov` skips doc tests, the coverage job runs them separately 
 
 Optional Linux checks are enabled through workflow inputs and inherit `--all-features` when `all_features: true`.
 
-- `doc: true`: runs `cargo doc --locked --no-deps` and respects `[build] warnings = "deny"` in `.cargo/config.toml`.
-- `deny: true`: runs `cargo deny --locked check`, requiring `pkgs.cargo-deny` in `devShells.default` and a `deny.toml` configuration.
+- `doc: true`: runs `cargo doc --locked --no-deps --workspace` and respects `[build] warnings = "deny"` in `.cargo/config.toml`.
+- `deny: true`: runs `cargo deny --locked --workspace check`, requiring `pkgs.cargo-deny` in `devShells.default`. A `deny.toml` file is recommended for project-specific policies, while `cargo-deny` falls back to its built-in defaults when `deny.toml` is absent.
 
 ### Coverage
 

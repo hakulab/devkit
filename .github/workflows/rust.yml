@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
       doc:
-        description: Build documentation with `cargo doc --locked --no-deps`
+        description: Build documentation with `cargo doc --locked --no-deps --workspace`
         type: boolean
         default: false
       macos:
@@ -129,6 +129,7 @@ jobs:
           nix develop -c cargo doc \
             --locked \
             --no-deps \
+            --workspace \
             ${{ inputs.all_features && '--all-features' || '' }}
 
       - name: Check dependencies
@@ -136,6 +137,7 @@ jobs:
         run: |
           nix develop -c cargo deny \
             --locked \
+            --workspace \
             ${{ inputs.all_features && '--all-features' || '' }} \
             check
 
