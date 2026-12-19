@@ -80,7 +80,7 @@ Pass `submodules: true` if the build needs first-level submodules. Shared checko
 
 ### Cache builds
 
-`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. When `github.event.repository.visibility == 'public'`, it pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC if the calling job grants `id-token: write`. Otherwise (on private repositories or events without a repository payload, such as `schedule`), `setup-nix` skips `niks3` while keeping read-only substitution from `https://cache.hakula.xyz`.
+`setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. When `github.event.repository.visibility == 'public'`, it pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC if the calling job grants `id-token: write`. On non-public repositories, `setup-nix` skips `niks3` while keeping read-only substitution from `https://cache.hakula.xyz`.
 
 During private releases through `nix-cache.yml` (called directly or via `release.yml`), `nix-cache.yml` builds `.#default.out` on both platforms while skipping `niks3` pinning.
 
@@ -102,7 +102,7 @@ jobs:
 
 To preserve a flake output through cache garbage collection, pin it from a checkout that contains it. If builds can finish out of order, check the current branch head before pinning so an older run cannot replace a newer pin.
 
-To pin outputs in `niks3`, grant `id-token: write` on the job, give the `setup-nix` step an `id`, and pass `steps.<id>.outputs.niks3_binary_dir` and `steps.<id>.outputs.niks3_auth_token_script` to `niks3-pin`.
+To pin outputs in `niks3` on a public repository, grant `id-token: write` on the job, give the `setup-nix` step an `id`, and pass `steps.<id>.outputs.niks3_binary_dir` and `steps.<id>.outputs.niks3_auth_token_script` to `niks3-pin`.
 
 ```yaml
 - name: Set up Nix
@@ -110,7 +110,7 @@ To pin outputs in `niks3`, grant `id-token: write` on the job, give the `setup-n
   uses: hakulab/devkit/.github/actions/setup-nix@v8
 
 - name: Pin critical store paths in niks3
-  if: github.ref == 'refs/heads/main'
+  if: ${{ github.ref == 'refs/heads/main' && github.event.repository.visibility == 'public' }}
   uses: hakulab/devkit/.github/actions/niks3-pin@v8
   with:
     pins: '{"my-tool-main-x86_64-linux": ".#default"}'
