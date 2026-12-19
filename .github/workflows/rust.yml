@@ -11,14 +11,6 @@ on:
         description: Measure test coverage with `cargo llvm-cov` and upload it to Codecov
         type: boolean
         default: true
-      deny:
-        description: Check dependencies, licenses, and advisories with `cargo deny check`
-        type: boolean
-        default: false
-      doc:
-        description: Build documentation with `cargo doc --locked --no-deps --workspace`
-        type: boolean
-        default: false
       macos:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
@@ -27,10 +19,6 @@ on:
         description: Also check the MSRV in the `msrv` dev shell
         type: boolean
         default: false
-      niks3:
-        description: Push default-branch builds to the niks3 binary cache via OIDC
-        type: boolean
-        default: true
       sparse-checkout:
         description: Non-cone sparse-checkout patterns passed to actions/checkout
         type: string
@@ -40,8 +28,8 @@ on:
         type: boolean
         default: false
 
-# Callers control permissions: grant `contents: read`, plus `id-token: write` when `niks3` or
-# `coverage` is true.
+# Callers control permissions: grant `contents: read`, plus `id-token: write` on public repositories
+# for `niks3` cache pushes and Codecov OIDC.
 
 jobs:
   rust:
@@ -76,8 +64,6 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
-        with:
-          niks3: ${{ inputs.niks3 }}
 
       - name: Build dev shell
         run: |
@@ -102,21 +88,30 @@ jobs:
             ${{ inputs.all_features && '--all-features' || '' }}
 
       - name: Run tests
+        env:
+          COVERAGE: ${{ inputs.coverage && github.event.repository.visibility == 'public' }}
         run: |
-          nix develop -c cargo ${{ inputs.coverage && 'llvm-cov' || 'test' }} \
-            --locked \
-            ${{ inputs.all_features && '--all-features' || '' }} \
-            ${{ inputs.coverage && '--lcov --output-path lcov.info' || '' }}
+          if [[ "$COVERAGE" == "true" ]]; then
+            nix develop -c cargo llvm-cov \
+              --locked \
+              --lcov \
+              --output-path lcov.info \
+              ${{ inputs.all_features && '--all-features' || '' }}
+          else
+            nix develop -c cargo test \
+              --locked \
+              ${{ inputs.all_features && '--all-features' || '' }}
+          fi
 
       - name: Upload to Codecov
-        if: ${{ inputs.coverage }}
+        if: ${{ inputs.coverage && github.event.repository.visibility == 'public' }}
         uses: codecov/codecov-action@v7
         with:
           files: lcov.info
           use_oidc: true
 
       - name: Run doc tests
-        if: ${{ inputs.coverage }}
+        if: ${{ inputs.coverage && github.event.repository.visibility == 'public' }}
         run: |
           nix develop -c cargo test \
             --locked \
@@ -124,7 +119,7 @@ jobs:
             ${{ inputs.all_features && '--all-features' || '' }}
 
       - name: Check docs
-        if: ${{ inputs.doc && matrix.os == 'Linux' }}
+        if: ${{ matrix.os == 'Linux' }}
         run: |
           nix develop -c cargo doc \
             --locked \
@@ -133,7 +128,7 @@ jobs:
             ${{ inputs.all_features && '--all-features' || '' }}
 
       - name: Check dependencies
-        if: ${{ inputs.deny && matrix.os == 'Linux' }}
+        if: ${{ matrix.os == 'Linux' && hashFiles('deny.toml') != '' }}
         run: |
           nix develop -c cargo deny \
             --locked \
@@ -157,8 +152,6 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
-        with:
-          niks3: ${{ inputs.niks3 }}
 
       - name: Build dev shell
         run: |

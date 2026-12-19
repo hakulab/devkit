@@ -4,17 +4,11 @@ description: Install Nix and configure the hakula niks3 binary cache
 inputs:
   extra_nix_config:
     description: Additional Nix configuration lines, appended after the action's defaults
-  niks3:
-    description: Set up niks3 for OIDC binary cache pushes and pinning
-    default: 'true'
   niks3_server_url:
     description: niks3 server URL
     default: 'https://niks3.hakula.xyz'
 
 outputs:
-  niks3_enabled:
-    description: Whether niks3 is enabled for this run ('true' or 'false')
-    value: ${{ steps.niks3-config.outputs.enabled }}
   niks3_binary_dir:
     description: Directory containing the niks3 binary
     value: ${{ steps.niks3.outputs.binary-dir }}
@@ -36,38 +30,11 @@ runs:
           fallback = true
           ${{ inputs.extra_nix_config }}
 
-    - name: Check niks3 configuration
-      id: niks3-config
-      shell: bash
-      env:
-        NIKS3_ENABLED: ${{ inputs.niks3 }}
-        REPO_PRIVATE: ${{ github.event.repository.private }}
-        SERVER_URL: ${{ inputs.niks3_server_url }}
-      run: |
-        enabled=true
-        if [[ "$NIKS3_ENABLED" != "true" ]]; then
-          enabled=false
-        fi
-        if [[ "$enabled" == "true" && "$REPO_PRIVATE" == "true" ]]; then
-          host=$(printf '%s' "$SERVER_URL" | tr '[:upper:]' '[:lower:]')
-          host=${host#"${host%%[![:space:]]*}"}
-          host=${host%"${host##*[![:space:]]}"}
-          host=${host#*://}
-          host=${host%%[/?#]*}
-          host=${host##*@}
-          host=${host%%:*}
-          host=${host%.}
-          if [[ -z "$host" || "$host" == "niks3.hakula.xyz" ]]; then
-            enabled=false
-          fi
-        fi
-        printf 'enabled=%s\n' "$enabled" >> "$GITHUB_OUTPUT"
-
     - name: Set up niks3
       id: niks3
-      # Skip when disabled or when a private repository targets the public cache, so private store
-      # paths are never pushed to cache.hakula.xyz and zero-OIDC jobs do not request an OIDC token.
-      if: ${{ steps.niks3-config.outputs.enabled == 'true' }}
+      # Skip non-public and schedule runs so private store paths are never pushed to
+      # cache.hakula.xyz and zero-OIDC jobs do not request an OIDC token.
+      if: ${{ github.event.repository.visibility == 'public' }}
       # Also covers the action's post step, which pushes the job's builds.
       continue-on-error: true
       uses: Mic92/niks3-action@v1
