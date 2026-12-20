@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [9.1.0] - 2026-12-20
+
+### Changed
+
+- _(ci)_ `nix.yml` and `rust.yml` now default `macos` to `never`, matching `node.yml` and `python.yml`. Callers opt in with `macos: non-pr` or `macos: always`. ([#200](https://github.com/hakulab/devkit/pull/200))
+- _(ci)_ `nix-cache.yml` and `release.yml`'s `nix-cache` job now inherit caller permissions so non-public callers can omit `id-token: write`. Public callers continue to grant `id-token: write` for `niks3` cache pushes and pins. ([#199](https://github.com/hakulab/devkit/pull/199))
+
+[9.1.0]: https://github.com/hakulab/devkit/compare/v9.0.0...v9.1.0
+
 ## [9.0.0] - 2026-12-19
 
 ### Breaking changes
