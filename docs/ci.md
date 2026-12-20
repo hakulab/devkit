@@ -82,7 +82,7 @@ Pass `submodules: true` if the build needs first-level submodules. Shared checko
 
 `setup-nix` configures the self-hosted `niks3` binary cache at `https://cache.hakula.xyz`, which all Nix and language jobs read publicly. On public repositories, it pushes default-branch builds to `https://niks3.hakula.xyz` using GitHub OIDC when the calling job grants `id-token: write`. On non-public repositories, `setup-nix` skips `niks3` while keeping read-only substitution, and `nix-cache.yml` builds `.#default.out` on both platforms without pinning.
 
-`nix.yml` and `rust.yml` inherit caller permissions, so private repositories need only `contents: read` while public repositories also grant `id-token: write` for `niks3` and Codecov OIDC. Keep caller permissions minimal because these workflows do not narrow them.
+`nix.yml`, `nix-cache.yml`, and `rust.yml` inherit caller permissions, so private repositories need only `contents: read` while public repositories also grant `id-token: write` for `niks3` and Codecov OIDC. Keep caller permissions minimal because these workflows do not narrow them.
 
 ### Pin store paths
 
@@ -252,7 +252,7 @@ in
 
 Because `cargo llvm-cov` skips doc tests, the coverage job runs them separately with `cargo test --locked --doc`. Pass `coverage: false` for a workspace without a library target, where that command would fail.
 
-On Linux, `rust.yml` runs workspace `cargo doc` by default and `cargo deny check` when `deny.toml` is present (requiring `pkgs.cargo-deny` in `devShells.default`). Pass `all_features: true` to forward `--all-features` to the Cargo checks, and `msrv: true` to run the MSRV check in `devShells.msrv`.
+On Linux, `rust.yml` runs workspace `cargo doc` by default and `cargo deny check` when `deny.toml` is present. Pass `all_features: true` to forward `--all-features` to the Cargo checks, and `msrv: true` to run the MSRV check in `devShells.msrv`.
 
 ### Coverage
 

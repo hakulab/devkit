@@ -3,8 +3,10 @@ name: Release
 on:
   workflow_call:
 
-permissions:
-  contents: read
+# Callers control permissions: grant `actions: read` and `contents: write`, plus `id-token: write`
+# on public repositories for `niks3` cache pushes and pins. `tagged-ci` and `publish` narrow their
+# own permissions, while `nix-cache` inherits the caller's permissions so non-public callers can
+# omit `id-token: write`.
 
 jobs:
   tagged-ci:
@@ -46,9 +48,6 @@ jobs:
   nix-cache:
     needs: tagged-ci
     uses: $/.github/workflows/nix-cache.yml
-    permissions:
-      contents: read
-      id-token: write
 
   publish:
     name: Publish GitHub Release
