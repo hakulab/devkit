@@ -64,7 +64,7 @@ When adding checks, keep both of these settings on the gate required by the [bra
 
 ### Choose platforms
 
-The Nix and language workflows accept a `macos` mode controlling when the macOS leg runs. Nix and Rust default to `non-pr`, while Python and Node default to `never`.
+The Nix and language workflows accept a `macos` mode controlling when the macOS leg runs. All of them default to `never`, so callers opt in with `macos: non-pr` or `macos: always`.
 
 - `always`: run the macOS leg on every event.
 - `non-pr`: run the macOS leg on non-PR events.

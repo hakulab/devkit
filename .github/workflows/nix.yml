@@ -6,7 +6,7 @@ on:
       macos:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
-        default: 'non-pr'
+        default: 'never'
       sparse-checkout:
         description: Non-cone sparse-checkout patterns passed to actions/checkout
         type: string

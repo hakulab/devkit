@@ -14,7 +14,7 @@ on:
       macos:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
-        default: 'non-pr'
+        default: 'never'
       msrv:
         description: Also check the MSRV in the `msrv` dev shell
         type: boolean
