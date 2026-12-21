@@ -10,7 +10,6 @@ on:
       tap-repository:
         description: Tap repository name under the caller's owner
         type: string
-        required: false
         default: 'homebrew-tap'
     secrets:
       RELEASE_APP_ID:

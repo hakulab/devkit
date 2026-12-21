@@ -227,20 +227,12 @@ def "test refreshes flake.lock and packages with GitHub App author" [] {
       }
     }
   }
-  let gh = {
-    "users/my-updater[bot]": {
-      id: 12345678
-      login: "my-updater[bot]"
-    }
-  }
 
   let out = (
     run-nix-update $repo
       --packages $packages
-      --app-slug "my-updater"
       --nix-files $nix_files
       --actions $actions
-      --gh-responses $gh
   )
 
   assert equal $out.result.exit_code 0 $out.result.stderr
