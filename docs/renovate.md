@@ -37,7 +37,9 @@ When an update changes locked dependencies, refresh the corresponding fixed-outp
 
 ### Automated refresh
 
-Call [`nix-update.yml`](ci.md#refresh-nix-hashes) on pull requests to run `nix flake lock` (so `flake.lock` follows `flake.nix` changes without updating unrelated inputs) and refresh any configured `packages` hashes on Renovate's branch. Add the bot's commit author to `gitIgnoredAuthors` in `.github/renovate.json` so Renovate ignores the refresh commit (including `flake.lock`-only updates) and keeps rebasing and automerge working on the branch.
+Call [`nix-update.yml`](ci.md#refresh-nix-hashes) on pull requests to run `nix flake lock` (so `flake.lock` follows `flake.nix` changes without updating unrelated inputs) and refresh any configured `packages` hashes on Renovate's branch. The shared preset already lists `hakula-ci-bot[bot]` (`370267294+hakula-ci-bot[bot]@users.noreply.github.com`) in `gitIgnoredAuthors`, so consumers using `hakula-ci-bot` keep rebasing and automerge working without setting it in `.github/renovate.json`.
+
+When using a different GitHub App, override `gitIgnoredAuthors` in `.github/renovate.json` with the bot's commit author:
 
 ```json
 {
@@ -47,7 +49,7 @@ Call [`nix-update.yml`](ci.md#refresh-nix-hashes) on pull requests to run `nix f
 }
 ```
 
-Look up the bot user ID for `<id>` with `gh api users/<app-slug>[bot] --jq .id` (the bot account's user ID, distinct from the GitHub App ID). When using `TOKEN` without a GitHub App, add `"41898282+github-actions[bot]@users.noreply.github.com"`.
+Look up the bot user ID for `<id>` with `gh api users/<app-slug>[bot] --jq .id` (the bot account's user ID, distinct from the GitHub App ID). When using `TOKEN` without a GitHub App, set `gitIgnoredAuthors` to `["41898282+github-actions[bot]@users.noreply.github.com"]`.
 
 ### Manual refresh
 

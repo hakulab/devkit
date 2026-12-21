@@ -22,6 +22,7 @@
   "automergeStrategy": "squash",
   "labels": ["dependencies"],
   "semanticCommits": "enabled",
+  "gitIgnoredAuthors": ["370267294+hakula-ci-bot[bot]@users.noreply.github.com"],
   "ignorePaths": [
     "**/node_modules/**",
     "**/bower_components/**",
