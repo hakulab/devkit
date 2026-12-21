@@ -1,0 +1,10 @@
+name: Free disk space
+description: Remove preinstalled toolchains from GitHub-hosted Linux runners
+
+runs:
+  using: composite
+  steps:
+    - name: Free disk space
+      if: ${{ runner.os == 'Linux' && runner.environment == 'github-hosted' }}
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/free-disk-space.sh"

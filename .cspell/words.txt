@@ -21,8 +21,11 @@ fetchpatch
 fetchurl
 fileset
 formatdoc
+GHCup
+GraalVM
 hakula
 hakulab
+hostedtoolcache
 hustcer
 indoc
 intraword
@@ -41,6 +44,7 @@ nosystem
 notitle
 nuon
 passthru
+pids
 pipefail
 pkgs
 pname
