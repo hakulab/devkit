@@ -1,6 +1,7 @@
 {
   "config": {
-    "extends": "./.markdownlint.jsonc",
+    // Style rules in .markdownlint.json match the dprint hook's output.
+    "extends": "./.markdownlint.json",
   },
 
   "gitignore": true,
