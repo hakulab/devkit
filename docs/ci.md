@@ -74,7 +74,9 @@ Even when the macOS leg does not run, the Linux Nix job evaluates every system's
 
 ### Free disk space
 
-On GitHub-hosted Linux runners, `nix.yml` and `rust.yml` (including the MSRV job) free disk space before setting up Nix. The [`free-disk-space` action](../.github/actions/free-disk-space/action.yml) removes the preinstalled Android SDK, .NET, GHC, and CodeQL and reports disk usage before and after cleanup. Supply any of these tools your build needs through Nix.
+On GitHub-hosted Linux runners, `nix.yml` and `rust.yml` (including the MSRV job) run the [`free-disk-space` action](../.github/actions/free-disk-space/action.yml) before setting up Nix. The action removes [selected preinstalled tools](../.github/actions/free-disk-space/free-disk-space.sh) in parallel and reports disk usage before and after cleanup.
+
+If your build needs the Android SDK, Azure CLI, Boost, CodeQL, .NET, GHC, GraalVM, Java, Julia, or Swift, supply it through Nix. Cleanup leaves Docker, Node.js, Python, and the swap file untouched.
 
 For custom jobs, call the action before `setup-nix` only if the job can run without those preinstalled tools. The action skips self-hosted runners and other operating systems.
 

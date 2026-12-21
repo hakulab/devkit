@@ -22,6 +22,7 @@ fetchurl
 fileset
 formatdoc
 GHCup
+GraalVM
 hakula
 hakulab
 hostedtoolcache
@@ -43,6 +44,7 @@ nosystem
 notitle
 nuon
 passthru
+pids
 pipefail
 pkgs
 pname
