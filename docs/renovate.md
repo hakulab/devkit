@@ -37,7 +37,7 @@ When an update changes locked dependencies, refresh the corresponding fixed-outp
 
 ### Automated refresh
 
-Call [`nix-update.yml`](ci.md#refresh-nix-hashes) on pull requests to run `nix-update --flake --version=skip` and push updated hashes back to Renovate's branch. Add the bot's commit author to `gitIgnoredAuthors` in `.github/renovate.json` so Renovate ignores the hash-refresh commit and keeps rebasing and automerge working on the branch.
+Call [`nix-update.yml`](ci.md#refresh-nix-hashes) on pull requests to refresh `flake.lock`, run `nix-update --flake --version=skip`, and push tracked updates back to Renovate's branch. Repositories without Nix packages can set `packages: ''` to refresh only `flake.lock`. Add the bot's commit author to `gitIgnoredAuthors` in `.github/renovate.json` so Renovate ignores the refresh commit and keeps rebasing and automerge working on the branch.
 
 ```json
 {
@@ -94,4 +94,4 @@ The preset updates devkit references in `flake.nix` and Markdown files other tha
 
 To exclude more paths from these updates, add them to top-level `ignorePaths` for all managers or `regex.ignorePaths` for regex managers only. Both settings replace the inherited array, so retain applicable paths from the preset and your top-level configuration alongside the additions.
 
-Run `nix flake update devkit` on a devkit major update PR before merging so the flake lock follows the new major reference.
+When [`nix-update.yml`](ci.md#refresh-nix-hashes) is enabled (including with `packages: ''` for repositories without Nix packages), it refreshes `flake.lock` automatically on devkit major update PRs. Otherwise, run `nix flake update devkit` on the PR branch before merging so the flake lock follows the new major reference.

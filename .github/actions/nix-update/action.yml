@@ -1,9 +1,15 @@
-name: Update Nix Hashes
-description: Refresh fixed-output derivation hashes on eligible pull requests and push updates
+name: Update Nix
+description: >-
+  Refresh flake.lock and fixed-output derivation hashes on eligible pull requests and push updates
 
 inputs:
+  flake-lock:
+    description: Refresh flake.lock when flake.nix input references change
+    default: 'true'
   packages:
-    description: Whitespace- or newline-separated flake package attribute names to update
+    description: >-
+      Whitespace- or newline-separated flake package attribute names to update (empty to only
+      refresh flake.lock)
     default: 'default'
   extra-args:
     description: Optional whitespace-separated extra flags passed to nix-update
@@ -12,8 +18,8 @@ inputs:
     description: Whitespace-separated pull request author logins allowed to trigger updates
     default: 'renovate[bot]'
   commit-message:
-    description: Commit message used when package hashes change
-    default: 'chore(nix): update package hashes'
+    description: Optional commit message override (defaults based on changed files)
+    default: ''
   commit-author-name:
     description: Optional Git author and committer name override
     default: ''
@@ -27,9 +33,10 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Update Nix hashes
+    - name: Update Nix
       shell: bash
       env:
+        FLAKE_LOCK: ${{ inputs.flake-lock }}
         PACKAGES: ${{ inputs.packages }}
         EXTRA_ARGS: ${{ inputs.extra-args }}
         ALLOWED_AUTHORS: ${{ inputs.authors }}

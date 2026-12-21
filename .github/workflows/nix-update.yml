@@ -3,8 +3,14 @@ name: Nix Update
 on:
   workflow_call:
     inputs:
+      flake-lock:
+        description: Refresh flake.lock when flake.nix input references change
+        type: boolean
+        default: true
       packages:
-        description: Whitespace- or newline-separated flake package attribute names to update
+        description: >-
+          Whitespace- or newline-separated flake package attribute names to update (empty to only
+          refresh flake.lock)
         type: string
         default: 'default'
       extra-args:
@@ -16,9 +22,9 @@ on:
         type: string
         default: 'renovate[bot]'
       commit-message:
-        description: Commit message used when package hashes change
+        description: Optional commit message override (defaults based on changed files)
         type: string
-        default: 'chore(nix): update package hashes'
+        default: ''
       commit-author-name:
         description: Optional Git author and committer name override
         type: string
@@ -47,7 +53,7 @@ permissions:
 
 jobs:
   update:
-    name: Update Nix Hashes
+    name: Update Nix
     if: >-
       github.event_name == 'pull_request' &&
       github.event.action != 'closed' &&
@@ -80,9 +86,10 @@ jobs:
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
 
-      - name: Update Nix hashes
+      - name: Update Nix
         uses: $/.github/actions/nix-update
         with:
+          flake-lock: ${{ inputs.flake-lock }}
           packages: ${{ inputs.packages }}
           extra-args: ${{ inputs.extra-args }}
           authors: ${{ inputs.authors }}

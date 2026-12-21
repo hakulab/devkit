@@ -1,10 +1,12 @@
 #!/usr/bin/env nu
 
 # ==================================================================================================
-# Update Nix Hashes
+# Update Nix
 # ==================================================================================================
 
-const DEFAULT_COMMIT_MESSAGE = "chore(nix): update package hashes"
+const DEFAULT_FLAKE_LOCK_COMMIT_MESSAGE = "chore(nix): update flake.lock"
+const DEFAULT_HASHES_COMMIT_MESSAGE = "chore(nix): update package hashes"
+const DEFAULT_COMBINED_COMMIT_MESSAGE = "chore(nix): update flake.lock and package hashes"
 const DEFAULT_BOT_NAME = "github-actions[bot]"
 const DEFAULT_BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -13,6 +15,17 @@ def split-words [raw: string]: nothing -> list<string> {
   | str trim
   | split row -r '\s+'
   | where ($it | is-not-empty)
+}
+
+def parse-bool [raw: string, name: string, default_value: bool]: nothing -> bool {
+  match ($raw | str trim | str downcase) {
+    "" => $default_value
+    "true" => true
+    "false" => false
+    $other => {
+      error make {msg: $"($name) must be 'true' or 'false', got '($other)'"}
+    }
+  }
 }
 
 def resolve-author-identity [
@@ -48,7 +61,19 @@ def resolve-author-identity [
   }
 }
 
-# Refresh fixed-output derivation hashes for configured flake packages and push tracked changes.
+def resolve-commit-message [override: string, changed_files: list<string>]: nothing -> string {
+  if ($override | is-not-empty) {
+    $override
+  } else if $changed_files == ["flake.lock"] {
+    $DEFAULT_FLAKE_LOCK_COMMIT_MESSAGE
+  } else if "flake.lock" in $changed_files {
+    $DEFAULT_COMBINED_COMMIT_MESSAGE
+  } else {
+    $DEFAULT_HASHES_COMMIT_MESSAGE
+  }
+}
+
+# Refresh flake.lock and fixed-output derivation hashes and push tracked changes.
 def main [] {
   let pr_author = ($env.PR_AUTHOR? | default "" | str trim)
   let allowed_authors = (split-words ($env.ALLOWED_AUTHORS? | default ""))
@@ -67,9 +92,12 @@ def main [] {
     error make {msg: "HEAD_REF must be set to the pull request head branch"}
   }
 
+  let flake_lock = (parse-bool ($env.FLAKE_LOCK? | default "") "FLAKE_LOCK" true)
   let packages = (split-words ($env.PACKAGES? | default ""))
-  if ($packages | is-empty) {
-    error make {msg: "PACKAGES must contain at least one flake package attribute"}
+  if (not $flake_lock) and ($packages | is-empty) {
+    error make {
+      msg: "Nothing to update: enable flake-lock or set PACKAGES to at least one flake package attribute"
+    }
   }
 
   let extra_args = (split-words ($env.EXTRA_ARGS? | default ""))
@@ -82,6 +110,17 @@ def main [] {
   if $last_email == $author.email {
     print $"::notice::Skipping nix-update because HEAD commit author ($last_email) already matches bot email"
     return
+  }
+
+  if $flake_lock {
+    if ("flake.nix" | path exists) {
+      do {
+        hide-env GH_TOKEN
+        ^nix flake lock
+      }
+    } else {
+      print "::notice::Skipping nix flake lock because flake.nix does not exist"
+    }
   }
 
   for pkg in $packages {
@@ -106,12 +145,13 @@ def main [] {
     error make {msg: $"git diff failed with exit code ($diff_result.exit_code)"}
   }
 
+  let changed_files = (
+    ^git diff --name-only
+    | lines
+    | where ($it | is-not-empty)
+  )
   let raw_message = ($env.COMMIT_MESSAGE? | default "" | str trim)
-  let commit_message = if ($raw_message | is-not-empty) {
-    $raw_message
-  } else {
-    $DEFAULT_COMMIT_MESSAGE
-  }
+  let commit_message = (resolve-commit-message $raw_message $changed_files)
 
   ^git add -u
   with-env {
