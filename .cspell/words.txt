@@ -21,8 +21,10 @@ fetchpatch
 fetchurl
 fileset
 formatdoc
+GHCup
 hakula
 hakulab
+hostedtoolcache
 hustcer
 indoc
 intraword

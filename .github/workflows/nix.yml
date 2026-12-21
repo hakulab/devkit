@@ -50,6 +50,9 @@ jobs:
           sparse-checkout-cone-mode: ${{ inputs.sparse-checkout == '' }}
           submodules: ${{ inputs.submodules }}
 
+      - name: Free disk space
+        uses: $/.github/actions/free-disk-space
+
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
 

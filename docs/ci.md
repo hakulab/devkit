@@ -72,6 +72,12 @@ The Nix and language workflows accept a `macos` mode controlling when the macOS 
 
 Even when the macOS leg does not run, the Linux Nix job evaluates every system's outputs with `nix flake check --all-systems`, so leave a package out of each system its `meta.platforms` excludes.
 
+### Free disk space
+
+On GitHub-hosted Linux runners, `nix.yml` and `rust.yml` (including the MSRV job) free disk space before setting up Nix. The [`free-disk-space` action](../.github/actions/free-disk-space/action.yml) removes the preinstalled Android SDK, .NET, GHC, and CodeQL and reports disk usage before and after cleanup. Supply any of these tools your build needs through Nix.
+
+For custom jobs, call the action before `setup-nix` only if the job can run without those preinstalled tools. The action skips self-hosted runners and other operating systems.
+
 ### Check out source
 
 Use `sparse-checkout` to keep a large tracked payload out of CI's Nix store, and apply the same exclusions in local checkouts where the payload must stay out of the world-readable store. Patterns use non-cone mode, so `/*` followed by `!/payload/` excludes that directory.
