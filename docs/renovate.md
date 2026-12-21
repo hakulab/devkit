@@ -37,9 +37,9 @@ When an update changes locked dependencies, refresh the corresponding fixed-outp
 
 ### Automated refresh
 
-Call [`nix-update.yml`](ci.md#refresh-nix-hashes) on pull requests to run `nix flake lock` (so `flake.lock` follows `flake.nix` changes without updating unrelated inputs) and refresh any configured `packages` hashes on Renovate's branch. The shared preset already lists `hakula-ci-bot[bot]` (`370267294+hakula-ci-bot[bot]@users.noreply.github.com`) in `gitIgnoredAuthors`, so consumers using `hakula-ci-bot` keep rebasing and automerge working without setting it in `.github/renovate.json`.
+Pass `secrets: inherit` (with `CI_APP_ID` and `CI_APP_PRIVATE_KEY` configured) and optional `update-packages` on [`nix.yml`](ci.md#refresh-nix-hashes) to run `nix flake lock` and refresh any configured package hashes on Renovate's branch. The shared preset already lists `hakula-ci-bot[bot]` (`370267294+hakula-ci-bot[bot]@users.noreply.github.com`) in `gitIgnoredAuthors`, so consumers using `hakula-ci-bot` keep rebasing and automerge working without setting it in `.github/renovate.json`.
 
-When using a different GitHub App, override `gitIgnoredAuthors` in `.github/renovate.json` with the bot's commit author:
+When using a different GitHub App, override `gitIgnoredAuthors` in `.github/renovate.json` with the bot's commit author.
 
 ```json
 {
@@ -49,7 +49,7 @@ When using a different GitHub App, override `gitIgnoredAuthors` in `.github/reno
 }
 ```
 
-Look up the bot user ID for `<id>` with `gh api users/<app-slug>[bot] --jq .id` (the bot account's user ID, distinct from the GitHub App ID). When using `TOKEN` without a GitHub App, set `gitIgnoredAuthors` to `["41898282+github-actions[bot]@users.noreply.github.com"]`.
+Look up the bot user ID for `<id>` with `gh api users/<app-slug>[bot] --jq .id` (the bot account's user ID, distinct from the GitHub App ID).
 
 ### Manual refresh
 
@@ -96,4 +96,4 @@ The preset updates devkit references in `flake.nix` and Markdown files other tha
 
 To exclude more paths from these updates, add them to top-level `ignorePaths` for all managers or `regex.ignorePaths` for regex managers only. Both settings replace the inherited array, so retain applicable paths from the preset and your top-level configuration alongside the additions.
 
-When [`nix-update.yml`](ci.md#refresh-nix-hashes) is enabled, it refreshes `flake.lock` automatically on devkit major update PRs. Otherwise, run `nix flake update devkit` on the PR branch before merging so the flake lock follows the new major reference.
+When the repository runs [`nix.yml`](ci.md#refresh-nix-hashes) with `secrets: inherit` (and `CI_APP_ID` / `CI_APP_PRIVATE_KEY` configured), it refreshes `flake.lock` automatically on devkit major update PRs. In repositories that do not run `nix.yml`, run `nix flake update devkit` on the PR branch before merging so the flake lock follows the new major reference.

@@ -59,7 +59,7 @@ def main [] {
 
   let token = ($env.GH_TOKEN? | default "" | str trim)
   if ($token | is-empty) {
-    error make {msg: "GH_TOKEN is required. Configure APP_ID and APP_PRIVATE_KEY, or TOKEN, so pushed commits re-trigger pull_request CI"}
+    error make {msg: "GH_TOKEN is required. Configure CI_APP_ID and CI_APP_PRIVATE_KEY"}
   }
 
   let head_ref = ($env.HEAD_REF? | default "" | str trim)
