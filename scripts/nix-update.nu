@@ -7,8 +7,6 @@
 const FLAKE_LOCK_COMMIT_MESSAGE = "chore(nix): update flake.lock"
 const HASHES_COMMIT_MESSAGE = "chore(nix): update package hashes"
 const COMBINED_COMMIT_MESSAGE = "chore(nix): update flake.lock and package hashes"
-const DEFAULT_BOT_NAME = "github-actions[bot]"
-const DEFAULT_BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 
 def split-words [raw: string]: nothing -> list<string> {
   $raw
@@ -18,13 +16,6 @@ def split-words [raw: string]: nothing -> list<string> {
 }
 
 def resolve-author-identity [app_slug: string]: nothing -> record<name: string, email: string> {
-  if ($app_slug | is-empty) {
-    return {
-      name: $DEFAULT_BOT_NAME
-      email: $DEFAULT_BOT_EMAIL
-    }
-  }
-
   let bot_login = $"($app_slug)[bot]"
   let user = (^gh api $"users/($bot_login)" | from json)
   let user_id = ($user.id? | default null)
@@ -50,13 +41,6 @@ def resolve-commit-message [changed_files: list<string>]: nothing -> string {
 
 # Refresh flake.lock and fixed-output derivation hashes and push tracked changes.
 def main [] {
-  let pr_author = ($env.PR_AUTHOR? | default "" | str trim)
-  let allowed_authors = (split-words ($env.ALLOWED_AUTHORS? | default ""))
-  if ($allowed_authors | is-empty) or ($pr_author not-in $allowed_authors) {
-    print $"::notice::Skipping nix-update because pull request author '($pr_author)' is not allowed"
-    return
-  }
-
   let token = ($env.GH_TOKEN? | default "" | str trim)
   if ($token | is-empty) {
     error make {msg: "GH_TOKEN is required. Configure CI_APP_ID and CI_APP_PRIVATE_KEY"}
@@ -67,8 +51,12 @@ def main [] {
     error make {msg: "HEAD_REF must be set to the pull request head branch"}
   }
 
-  let packages = (split-words ($env.PACKAGES? | default ""))
   let app_slug = ($env.APP_SLUG? | default "" | str trim)
+  if ($app_slug | is-empty) {
+    error make {msg: "APP_SLUG must be set to the GitHub App slug"}
+  }
+
+  let packages = (split-words ($env.PACKAGES? | default ""))
   let author = (resolve-author-identity $app_slug)
 
   let last_email = (^git log -1 --format=%ae | str trim)

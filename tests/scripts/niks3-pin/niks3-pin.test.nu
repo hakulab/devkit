@@ -22,7 +22,6 @@ def run-niks3-pin [
   --auth-stdout: oneof<string, nothing> = null
   --auth-exit-code: string = ""
   --auth-counter-file: string = ""
-  --server-url: string = ""
   --niks3-bin: string = ""
   --fail-push
   --multi-output
@@ -30,13 +29,17 @@ def run-niks3-pin [
   let log = ($env.TMPDIR | path join "calls.jsonl")
   rm -f $log
   let path = ($env.PATH | prepend $env.NU_TEST_STUBS)
+  let resolved_niks3_bin = if ($niks3_bin | is-not-empty) {
+    $niks3_bin
+  } else {
+    $env.NU_TEST_STUBS | path join "niks3"
+  }
   let base_env = {
     PATH: $path
     NIKS3_PIN_TEST_LOG: $log
     PINS: ($pins | to json)
     AUTH_TOKEN_SCRIPT: $auth_token_script
-    SERVER_URL: $server_url
-    NIKS3_BIN: $niks3_bin
+    NIKS3_BIN: $resolved_niks3_bin
     NIKS3_PIN_FAIL_PUSH: (if $fail_push { "1" } else { "" })
     NIKS3_PIN_MULTI_OUTPUT: (if $multi_output { "1" } else { "" })
     NIKS3_PIN_AUTH_TOKEN: $auth_token
@@ -70,7 +73,7 @@ def run-niks3-pin [
   }
 }
 
-def "test defaults server url and protects token lifecycle" [] {
+def "test pins store path and protects token lifecycle" [] {
   let token = "secret-oidc-token-42"
 
   let out = (
@@ -129,14 +132,13 @@ def "test defaults server url and protects token lifecycle" [] {
   assert equal (remaining-token-files) []
 }
 
-def "test uses explicit server url niks3 bin and auth command with arguments" [] {
+def "test uses explicit niks3 bin and auth command with arguments" [] {
   let token = "test-oidc-token-from-command"
   let custom_bin = ($env.NU_TEST_STUBS | path join "custom-niks3")
 
   let out = (
     run-niks3-pin {app-v1: ".#default.out"}
       --auth-token-script $"env NIKS3_PIN_AUTH_TOKEN=($token) (auth-stub)"
-      --server-url "https://cache.example.com"
       --niks3-bin $custom_bin
   )
 
@@ -152,7 +154,7 @@ def "test uses explicit server url niks3 bin and auth command with arguments" []
   assert equal $push_call.args [
     "push"
     "--server-url"
-    "https://cache.example.com"
+    "https://niks3.hakula.xyz"
     "--auth-token-path"
     $token_file
     "/nix/store/stub-default-out"
@@ -162,7 +164,7 @@ def "test uses explicit server url niks3 bin and auth command with arguments" []
     "pins"
     "create"
     "--server-url"
-    "https://cache.example.com"
+    "https://niks3.hakula.xyz"
     "app-v1"
     "/nix/store/stub-default-out"
   ]
@@ -181,7 +183,6 @@ def "test fetches fresh token after each nix build for multiple pins" [] {
     }
       --auth-token-script (auth-stub)
       --auth-counter-file $counter
-      --server-url "https://cache.example.com"
   )
 
   assert equal $out.result.exit_code 0 $out.result.stderr

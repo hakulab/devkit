@@ -11,14 +11,6 @@ on:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
         default: 'never'
-      sparse-checkout:
-        description: Non-cone sparse-checkout patterns passed to actions/checkout
-        type: string
-        default: ''
-      submodules:
-        description: Check out submodules
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -53,9 +45,6 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-          sparse-checkout: ${{ inputs.sparse-checkout }}
-          sparse-checkout-cone-mode: ${{ inputs.sparse-checkout == '' }}
-          submodules: ${{ inputs.submodules }}
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix

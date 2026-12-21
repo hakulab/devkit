@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-[[ "${RUNNER_ENVIRONMENT:-}" == "github-hosted" ]] || exit 0
-
 df -h /
 
 shopt -s nullglob

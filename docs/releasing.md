@@ -55,5 +55,5 @@ Start from the jobs in [`release.yml`](../.github/workflows/release.yml).
 
 Once every publication job succeeds, call [`homebrew.yml`](../.github/workflows/homebrew.yml) on tag runs only. The workflow forwards the full tag to the tap, including any prerelease suffix.
 
-- Pass the formula name as `formula` and the tap repository's name as `tap-repository`. The tap must have the same owner as the caller and an `update.yml` workflow on `main` that accepts `formula` and `tag`.
+- Pass the formula name as `formula`, and set `tap-repository` if the tap repository is not `homebrew-tap`. The tap must have the same owner as the caller and an `update.yml` workflow on `main` that accepts `formula` and `tag`.
 - Install the GitHub App on the tap with Actions write access and pass its client ID as `RELEASE_APP_ID` and its private key as `RELEASE_APP_PRIVATE_KEY`.

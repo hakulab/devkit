@@ -6,12 +6,9 @@ inputs:
   packages:
     description: Whitespace- or newline-separated flake packages for fixed-output hash refresh
     default: ''
-  authors:
-    description: Whitespace- or newline-separated pull request author logins allowed to run
-    default: 'renovate[bot]'
   app-slug:
     description: GitHub App slug used to derive bot author identity
-    default: ''
+    required: true
 
 runs:
   using: composite
@@ -20,10 +17,8 @@ runs:
       shell: bash
       env:
         PACKAGES: ${{ inputs.packages }}
-        ALLOWED_AUTHORS: ${{ inputs.authors }}
         APP_SLUG: ${{ inputs.app-slug }}
         HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        PR_AUTHOR: ${{ github.event.pull_request.user.login }}
       run: |
         action_root=$(cd "$GITHUB_ACTION_PATH/../../.." && pwd -P)
         nix run "path:$action_root#nix-update"

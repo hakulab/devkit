@@ -4,6 +4,8 @@
 # Pin niks3 Store Paths
 # ==================================================================================================
 
+const SERVER_URL = "https://niks3.hakula.xyz"
+
 def fetch-auth-token [script: string]: nothing -> string {
   let token_output = (^sh -c $script | complete)
   if $token_output.exit_code != 0 {
@@ -27,14 +29,10 @@ def fetch-auth-token [script: string]: nothing -> string {
 
 # Build, push, and pin Nix store paths in niks3.
 def main [] {
-  let raw_niks3_bin = ($env.NIKS3_BIN? | default "")
-  let niks3_bin = if ($raw_niks3_bin | is-not-empty) { $raw_niks3_bin } else { "niks3" }
-
-  let raw_server_url = ($env.SERVER_URL? | default "")
-  let server_url = if ($raw_server_url | is-not-empty) {
-    $raw_server_url
-  } else {
-    "https://niks3.hakula.xyz"
+  let niks3_bin = ($env.NIKS3_BIN? | default "")
+  if ($niks3_bin | is-empty) {
+    print -e "NIKS3_BIN must be set."
+    exit 1
   }
 
   let auth_token_script = ($env.AUTH_TOKEN_SCRIPT? | default "")
@@ -73,12 +71,12 @@ def main [] {
 
       (
         ^$niks3_bin push
-          --server-url $server_url
+          --server-url $SERVER_URL
           --auth-token-path $token_file
           $store_path
       )
       with-env {NIKS3_AUTH_TOKEN_FILE: $token_file} {
-        ^$niks3_bin pins create --server-url $server_url $pin.name $store_path
+        ^$niks3_bin pins create --server-url $SERVER_URL $pin.name $store_path
       }
     } catch {|err|
       rm -f $token_file

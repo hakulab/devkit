@@ -78,9 +78,9 @@ On GitHub-hosted Linux runners, `nix.yml` and `rust.yml` (including the MSRV job
 
 ### Check out source
 
-Use `sparse-checkout` to keep a large tracked payload out of CI's Nix store, and apply the same exclusions in local checkouts where the payload must stay out of the world-readable store. Patterns use non-cone mode, so `/*` followed by `!/payload/` excludes that directory.
+On `nix.yml`, use `sparse-checkout` to keep a large tracked payload out of CI's Nix store, and apply the same exclusions in local checkouts where the payload must stay out of the world-readable store. Patterns use non-cone mode, so `/*` followed by `!/payload/` excludes that directory.
 
-Pass `submodules: true` if the build needs first-level submodules. Shared checkouts discard Git credentials, so later steps that perform authenticated Git operations must supply their own.
+Pass `submodules: true` on `nix.yml` if the build needs first-level submodules. Shared checkouts discard Git credentials, so later steps that perform authenticated Git operations must supply their own.
 
 ### Cache builds
 
@@ -108,7 +108,7 @@ To pin outputs in `niks3` on a public repository, grant `id-token: write` on the
     auth_token_script: ${{ steps.nix.outputs.niks3_auth_token_script }}
 ```
 
-Set `server_url` to override the default `https://niks3.hakula.xyz`. See the [`niks3-pin` inputs](../.github/actions/niks3-pin/action.yml).
+See the [`niks3-pin` inputs](../.github/actions/niks3-pin/action.yml).
 
 ## Run Nix checks
 
