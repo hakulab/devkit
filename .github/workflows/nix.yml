@@ -3,6 +3,10 @@ name: Nix
 on:
   workflow_call:
     inputs:
+      linux-runner:
+        description: Runner label for Linux jobs
+        type: string
+        default: 'ubuntu-latest'
       macos:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
@@ -38,7 +42,7 @@ jobs:
       github.event.action != 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login == 'renovate[bot]'
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.linux-runner }}
     timeout-minutes: 30
 
     steps:
@@ -76,7 +80,7 @@ jobs:
     if: >-
       !cancelled() &&
       (needs.update.result == 'success' || needs.update.result == 'skipped')
-    runs-on: ${{ matrix.os == 'macOS' && 'macos-latest' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.os == 'macOS' && 'macos-latest' || inputs.linux-runner }}
     strategy:
       fail-fast: false
       matrix:

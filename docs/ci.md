@@ -72,6 +72,8 @@ The Nix and language workflows accept a `macos` mode controlling when the macOS 
 
 Even when the macOS leg does not run, the Linux Nix job evaluates every system's outputs with `nix flake check --all-systems`, so leave a package out of each system its `meta.platforms` excludes.
 
+On `nix.yml` and `rust.yml`, pass `linux-runner` to override the default `ubuntu-latest` runner label for Linux jobs (including the Nix update and MSRV jobs).
+
 ### Free disk space
 
 On GitHub-hosted Linux runners, `nix.yml` and `rust.yml` (including the MSRV job) run the [`free-disk-space` action](../.github/actions/free-disk-space/action.yml) before `setup-nix`. If your build needs any of the [preinstalled tools the action removes](../.github/actions/free-disk-space/free-disk-space.sh), supply them through Nix.

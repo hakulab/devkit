@@ -11,6 +11,10 @@ on:
         description: Measure test coverage with `cargo llvm-cov` and upload it to Codecov
         type: boolean
         default: true
+      linux-runner:
+        description: Runner label for Linux jobs
+        type: string
+        default: 'ubuntu-latest'
       macos:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
@@ -26,7 +30,7 @@ on:
 jobs:
   rust:
     name: Rust Check (${{ matrix.os }})
-    runs-on: ${{ matrix.os == 'macOS' && 'macos-latest' || 'ubuntu-latest' }}
+    runs-on: ${{ matrix.os == 'macOS' && 'macos-latest' || inputs.linux-runner }}
     strategy:
       fail-fast: false
       matrix:
@@ -127,7 +131,7 @@ jobs:
   msrv:
     name: MSRV Check
     if: ${{ inputs.msrv }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.linux-runner }}
 
     steps:
       - name: Checkout
