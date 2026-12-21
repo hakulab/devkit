@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.0.0] - 2026-12-21
+
+### Breaking changes
+
+- _(ci)_ Folded `nix-update.yml` into `nix.yml` and removed the standalone `nix-update.yml` workflow. On same-repository `renovate[bot]` pull requests, `nix.yml` now refreshes `flake.lock` automatically and updates Nix package hashes when `update-packages` is set. Pass `secrets: inherit` on the `nix` job with `CI_APP_ID` and `CI_APP_PRIVATE_KEY` configured, and set `update-packages` if your repository refreshes package hashes. In the `nix-update` composite action, `app-slug` is now required, `packages` defaults to `''`, and `authors`, `commit-message`, `commit-author-name`, `commit-author-email`, `extra-args`, and the `github-actions[bot]` fallback were removed. ([#206](https://github.com/hakulab/devkit/pull/206), [#208](https://github.com/hakulab/devkit/pull/208), [#209](https://github.com/hakulab/devkit/pull/209))
+- _(ci)_ Removed unused inputs across reusable workflows and composite actions: `wrangler-environment`, `d1-database`, `artifact-path`, `sparse-checkout`, and `submodules` from `workers-deploy.yml`, `sparse-checkout` and `submodules` from `node.yml`, `python.yml`, and `rust.yml`, `niks3_server_url` from `setup-nix`, and `server_url` from `niks3-pin`. The `validate-inputs` action now requires `macos` and no longer accepts an unset value. Remove any deleted inputs from caller workflows and pass `macos` explicitly when calling `validate-inputs`. ([#209](https://github.com/hakulab/devkit/pull/209))
+
+### Added
+
+- _(renovate)_ The shared Renovate preset in `default.json` now ignores `hakula-ci-bot[bot]` commits via `gitIgnoredAuthors` so Renovate rebases and automerges pull requests after automated Nix updates without per-repository overrides. ([#207](https://github.com/hakulab/devkit/pull/207))
+
+### Changed
+
+- _(ci)_ `homebrew.yml` now treats `tap-repository` as optional and defaults it to `homebrew-tap`. ([#209](https://github.com/hakulab/devkit/pull/209))
+
+[12.0.0]: https://github.com/hakulab/devkit/compare/v11.0.0...v12.0.0
+
 ## [11.0.0] - 2026-12-21
 
 ### Breaking changes

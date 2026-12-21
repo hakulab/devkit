@@ -26,7 +26,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: hakulab/devkit/.github/workflows/nix.yml@v11
+    uses: hakulab/devkit/.github/workflows/nix.yml@v12
     secrets: inherit
 
   result:
@@ -40,7 +40,7 @@ jobs:
 
     steps:
       - name: Check results
-        uses: hakulab/devkit/.github/actions/ci-result@v11
+        uses: hakulab/devkit/.github/actions/ci-result@v12
 ```
 
 When adding checks, keep both of these settings on the gate required by the [branch ruleset](github.md#apply-the-branch-ruleset).
@@ -97,11 +97,11 @@ To pin outputs in `niks3` on a public repository, grant `id-token: write` on the
 ```yaml
 - name: Set up Nix
   id: nix
-  uses: hakulab/devkit/.github/actions/setup-nix@v11
+  uses: hakulab/devkit/.github/actions/setup-nix@v12
 
 - name: Pin critical store paths in niks3
   if: ${{ github.ref == 'refs/heads/main' && github.event.repository.visibility == 'public' }}
-  uses: hakulab/devkit/.github/actions/niks3-pin@v11
+  uses: hakulab/devkit/.github/actions/niks3-pin@v12
   with:
     pins: '{"my-tool-main-x86_64-linux": ".#default"}'
     niks3_bin: ${{ steps.nix.outputs.niks3_binary_dir }}/niks3
@@ -142,7 +142,7 @@ nix:
   permissions:
     contents: read
     id-token: write
-  uses: hakulab/devkit/.github/workflows/nix.yml@v11
+  uses: hakulab/devkit/.github/workflows/nix.yml@v12
   with:
     update-packages: default
   secrets: inherit
@@ -165,7 +165,7 @@ python:
   permissions:
     contents: read
     id-token: write
-  uses: hakulab/devkit/.github/workflows/python.yml@v11
+  uses: hakulab/devkit/.github/workflows/python.yml@v12
 ```
 
 Configure the [uv interpreter](hooks.md#declare-uv) and pytest in `pyproject.toml`. To upload coverage, add `pytest-cov` to the `dev` group and name the measured package in `source`, because a bare `--cov` can miss modules that no test imports and include unrelated packages on `PYTHONPATH`.
@@ -271,7 +271,7 @@ deploy:
   permissions:
     contents: read
     id-token: write
-  uses: hakulab/devkit/.github/workflows/workers-deploy.yml@v11
+  uses: hakulab/devkit/.github/workflows/workers-deploy.yml@v12
   secrets:
     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -287,7 +287,7 @@ For a project with its own build or deployment policy, prepare the job before ca
 
 ```yaml
 - name: Deploy
-  uses: hakulab/devkit/.github/actions/workers@v11
+  uses: hakulab/devkit/.github/actions/workers@v12
   with:
     directory: web
     wrangler-environment: production
@@ -307,7 +307,7 @@ preview:
   permissions:
     contents: read
     pull-requests: write
-  uses: hakulab/devkit/.github/workflows/workers-preview.yml@v11
+  uses: hakulab/devkit/.github/workflows/workers-preview.yml@v12
   secrets:
     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -329,7 +329,7 @@ permissions:
 
 jobs:
   cleanup:
-    uses: hakulab/devkit/.github/workflows/workers-cleanup.yml@v11
+    uses: hakulab/devkit/.github/workflows/workers-cleanup.yml@v12
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
