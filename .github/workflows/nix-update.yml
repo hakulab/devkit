@@ -3,36 +3,14 @@ name: Nix Update
 on:
   workflow_call:
     inputs:
-      flake-lock:
-        description: Refresh flake.lock when flake.nix input references change
-        type: boolean
-        default: true
       packages:
-        description: >-
-          Whitespace- or newline-separated flake package attribute names to update (empty to only
-          refresh flake.lock)
-        type: string
-        default: 'default'
-      extra-args:
-        description: Optional whitespace-separated extra flags passed to nix-update
+        description: Optional whitespace- or newline-separated flake package attributes to update
         type: string
         default: ''
       authors:
         description: Whitespace-separated pull request author logins allowed to trigger updates
         type: string
         default: 'renovate[bot]'
-      commit-message:
-        description: Optional commit message override (defaults based on changed files)
-        type: string
-        default: ''
-      commit-author-name:
-        description: Optional Git author and committer name override
-        type: string
-        default: ''
-      commit-author-email:
-        description: Optional Git author and committer email override
-        type: string
-        default: ''
       submodules:
         description: Check out submodules
         type: boolean
@@ -89,13 +67,8 @@ jobs:
       - name: Update Nix
         uses: $/.github/actions/nix-update
         with:
-          flake-lock: ${{ inputs.flake-lock }}
           packages: ${{ inputs.packages }}
-          extra-args: ${{ inputs.extra-args }}
           authors: ${{ inputs.authors }}
-          commit-message: ${{ inputs.commit-message }}
-          commit-author-name: ${{ inputs.commit-author-name }}
-          commit-author-email: ${{ inputs.commit-author-email }}
           app-slug: ${{ steps.app-token.outputs.app-slug }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.TOKEN }}

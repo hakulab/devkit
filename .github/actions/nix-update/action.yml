@@ -3,31 +3,14 @@ description: >-
   Refresh flake.lock and fixed-output derivation hashes on eligible pull requests and push updates
 
 inputs:
-  flake-lock:
-    description: Refresh flake.lock when flake.nix input references change
-    default: 'true'
   packages:
-    description: >-
-      Whitespace- or newline-separated flake package attribute names to update (empty to only
-      refresh flake.lock)
-    default: 'default'
-  extra-args:
-    description: Optional whitespace-separated extra flags passed to nix-update
+    description: Optional whitespace- or newline-separated flake package attributes to update
     default: ''
   authors:
     description: Whitespace-separated pull request author logins allowed to trigger updates
     default: 'renovate[bot]'
-  commit-message:
-    description: Optional commit message override (defaults based on changed files)
-    default: ''
-  commit-author-name:
-    description: Optional Git author and committer name override
-    default: ''
-  commit-author-email:
-    description: Optional Git author and committer email override
-    default: ''
   app-slug:
-    description: GitHub App slug used to derive bot author identity when no override is set
+    description: GitHub App slug used to derive bot author identity
     default: ''
 
 runs:
@@ -36,13 +19,8 @@ runs:
     - name: Update Nix
       shell: bash
       env:
-        FLAKE_LOCK: ${{ inputs.flake-lock }}
         PACKAGES: ${{ inputs.packages }}
-        EXTRA_ARGS: ${{ inputs.extra-args }}
         ALLOWED_AUTHORS: ${{ inputs.authors }}
-        COMMIT_MESSAGE: ${{ inputs.commit-message }}
-        COMMIT_AUTHOR_NAME: ${{ inputs.commit-author-name }}
-        COMMIT_AUTHOR_EMAIL: ${{ inputs.commit-author-email }}
         APP_SLUG: ${{ inputs.app-slug }}
         HEAD_REF: ${{ github.event.pull_request.head.ref }}
         PR_AUTHOR: ${{ github.event.pull_request.user.login }}
