@@ -27,11 +27,11 @@ let
   # ------------------------------------------------------------------------------------------------
   # Linter configuration
   # ------------------------------------------------------------------------------------------------
-  markdownlintConfig = lib.fileset.toSource {
+  markdownlintCli2Config = lib.fileset.toSource {
     inherit (repo) root;
     fileset = lib.fileset.unions [
       (lib.path.append repo.root ".markdownlint-cli2.jsonc")
-      (lib.path.append repo.root ".markdownlint.jsonc")
+      (lib.path.append repo.root ".markdownlint.json")
     ];
   };
 
@@ -176,7 +176,7 @@ in
     markdownlint-cli2 = {
       enable = true;
       settings = {
-        configPath = "${markdownlintConfig}/.markdownlint-cli2.jsonc";
+        configPath = "${markdownlintCli2Config}/.markdownlint-cli2.jsonc";
         fix = true;
         no-globs = true;
       };

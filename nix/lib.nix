@@ -12,6 +12,8 @@
 }:
 
 let
+  inherit (pkgs) lib;
+
   # ------------------------------------------------------------------------------------------------
   # Locked tools
   # ------------------------------------------------------------------------------------------------
@@ -49,19 +51,19 @@ let
   mkNuApplication = import ./mk-nu-application.nix { inherit pkgs nushell; };
   writeNuApplication = import ./write-nu-application.nix { inherit pkgs nushell; };
 
-  nuLib = pkgs.lib.fileset.toSource {
+  nuLib = lib.fileset.toSource {
     root = repo.lib;
     fileset = repo.lib;
   };
 
   nu-check = writeNuApplication {
     name = "nu-check";
-    text = builtins.readFile (pkgs.lib.path.append repo.src "nu-check.nu");
+    text = builtins.readFile (lib.path.append repo.src "nu-check.nu");
   };
 
   nu-test = writeNuApplication {
     name = "nu-test";
-    text = builtins.readFile (pkgs.lib.path.append repo.src "nu-test.nu");
+    text = builtins.readFile (lib.path.append repo.src "nu-test.nu");
     makeWrapperArgs = [
       "--suffix"
       "NU_LIB_DIRS"
@@ -73,10 +75,11 @@ let
   nuTests = import ./nu-test-check.nix { inherit pkgs nushell nu-test; };
 
   # ------------------------------------------------------------------------------------------------
-  # Markdown formatter
+  # Markdown tooling
   # ------------------------------------------------------------------------------------------------
   inherit (pkgs) dprint;
   dprintConfig = import ./dprint-config.nix { inherit pkgs repo; };
+  markdownlintConfig = lib.path.append repo.root ".markdownlint.json";
 
   # ------------------------------------------------------------------------------------------------
   # Pre-commit hooks
@@ -99,6 +102,7 @@ in
   inherit
     dprint
     dprintConfig
+    markdownlintConfig
     mkNuApplication
     nodeTool
     nodeToolchain
