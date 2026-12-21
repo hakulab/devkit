@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.0.0] - 2026-12-21
+
+### Breaking changes
+
+- _(ci)_ `nix.yml` and `rust.yml` (including the MSRV job) now run the new `free-disk-space` action before `setup-nix` on GitHub-hosted Linux runners, removing the preinstalled Android SDK, Azure CLI, Boost, CodeQL, .NET, GHC, GraalVM, Java, Julia, and Swift toolchains in parallel. Builds that depend on these tools must supply them through Nix or their own environment. Custom jobs can call `free-disk-space` directly before `setup-nix` and before installing anything under `/usr/local/julia*`. ([#202](https://github.com/hakulab/devkit/pull/202))
+
+[10.0.0]: https://github.com/hakulab/devkit/compare/v9.1.0...v10.0.0
+
 ## [9.1.0] - 2026-12-20
 
 ### Changed
