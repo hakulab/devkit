@@ -135,7 +135,7 @@ Keep a published package in `checks` when Renovate maintains its fixed-output ha
 
 ## Refresh Nix hashes
 
-Call [`nix-update.yml`](../.github/workflows/nix-update.yml) from a `pull_request` workflow to refresh `flake.lock` and fixed-output derivation hashes (`fetchPnpmDeps`, `vendorHash`, `npmDepsHash`, `cargoHash`) on same-repository dependency pull requests. Pass a GitHub App's `APP_ID` and `APP_PRIVATE_KEY` (preferred) or a fine-grained `TOKEN` with `contents: write` so pushed commits re-trigger `pull_request` CI.
+Call [`nix-update.yml`](../.github/workflows/nix-update.yml) from a `pull_request` workflow to refresh `flake.lock` and fixed-output derivation hashes on same-repository dependency pull requests. Pass a GitHub App's `APP_ID` and `APP_PRIVATE_KEY` (preferred) or a fine-grained `TOKEN` with `contents: write` so pushed commits re-trigger `pull_request` CI.
 
 ```yaml
 # .github/workflows/nix-update.yml
@@ -156,7 +156,9 @@ jobs:
       APP_PRIVATE_KEY: ${{ secrets.NIX_UPDATE_APP_PRIVATE_KEY }}
 ```
 
-By default, the workflow refreshes `flake.lock` when `flake.nix` is present. Pass `packages` (such as `packages: default`) to also refresh fixed-output package hashes. It skips pull requests from forks, pull requests whose author is not in `authors`, and branches whose `HEAD` commit author email already matches the bot identity, staging only tracked modifications and exiting cleanly when nothing changed. See [`nix-update.yml`](../.github/workflows/nix-update.yml) for inputs and [Renovate hash refreshes](renovate.md#refresh-nix-dependency-hashes) for `gitIgnoredAuthors` configuration.
+The workflow refreshes `flake.lock` whenever `flake.nix` is present. Pass `packages` to also refresh fixed-output package hashes, and see [`nix-update.yml`](../.github/workflows/nix-update.yml) for all inputs and secrets.
+
+It skips fork pull requests, unlisted authors, and branches whose `HEAD` commit already matches the bot identity, committing only tracked changes. Configure `gitIgnoredAuthors` as shown in [Renovate hash refreshes](renovate.md#refresh-nix-dependency-hashes) so Renovate keeps rebasing and automerge working.
 
 ## Language jobs
 

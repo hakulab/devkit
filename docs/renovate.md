@@ -37,7 +37,7 @@ When an update changes locked dependencies, refresh the corresponding fixed-outp
 
 ### Automated refresh
 
-Call [`nix-update.yml`](ci.md#refresh-nix-hashes) on pull requests to refresh `flake.lock`, run `nix-update --flake --version=skip` for any configured `packages`, and push tracked updates back to Renovate's branch. Add the bot's commit author to `gitIgnoredAuthors` in `.github/renovate.json` so Renovate ignores the refresh commit and keeps rebasing and automerge working on the branch.
+Call [`nix-update.yml`](ci.md#refresh-nix-hashes) on pull requests to refresh `flake.lock` and any configured `packages` hashes on Renovate's branch. Add the bot's commit author to `gitIgnoredAuthors` in `.github/renovate.json` so Renovate ignores the refresh commit and keeps rebasing and automerge working on the branch.
 
 ```json
 {
