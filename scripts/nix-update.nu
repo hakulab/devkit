@@ -4,9 +4,9 @@
 # Update Nix
 # ==================================================================================================
 
-const DEFAULT_FLAKE_LOCK_COMMIT_MESSAGE = "chore(nix): update flake.lock"
-const DEFAULT_HASHES_COMMIT_MESSAGE = "chore(nix): update package hashes"
-const DEFAULT_COMBINED_COMMIT_MESSAGE = "chore(nix): update flake.lock and package hashes"
+const FLAKE_LOCK_COMMIT_MESSAGE = "chore(nix): update flake.lock"
+const HASHES_COMMIT_MESSAGE = "chore(nix): update package hashes"
+const COMBINED_COMMIT_MESSAGE = "chore(nix): update flake.lock and package hashes"
 const DEFAULT_BOT_NAME = "github-actions[bot]"
 const DEFAULT_BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 
@@ -40,11 +40,11 @@ def resolve-author-identity [app_slug: string]: nothing -> record<name: string, 
 
 def resolve-commit-message [changed_files: list<string>]: nothing -> string {
   if $changed_files == ["flake.lock"] {
-    $DEFAULT_FLAKE_LOCK_COMMIT_MESSAGE
+    $FLAKE_LOCK_COMMIT_MESSAGE
   } else if "flake.lock" in $changed_files {
-    $DEFAULT_COMBINED_COMMIT_MESSAGE
+    $COMBINED_COMMIT_MESSAGE
   } else {
-    $DEFAULT_HASHES_COMMIT_MESSAGE
+    $HASHES_COMMIT_MESSAGE
   }
 }
 
@@ -98,7 +98,7 @@ def main [] {
 
   let diff_result = (^git diff --quiet | complete)
   if $diff_result.exit_code == 0 {
-    print "::notice::No tracked files changed after running nix-update"
+    print "::notice::No tracked files changed after Nix update"
     return
   }
   if $diff_result.exit_code != 1 {

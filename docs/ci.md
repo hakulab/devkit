@@ -156,9 +156,9 @@ jobs:
       APP_PRIVATE_KEY: ${{ secrets.NIX_UPDATE_APP_PRIVATE_KEY }}
 ```
 
-The workflow refreshes `flake.lock` whenever `flake.nix` is present. Pass `packages` to also refresh fixed-output package hashes, and see [`nix-update.yml`](../.github/workflows/nix-update.yml) for all inputs and secrets.
+The workflow runs `nix flake lock` whenever `flake.nix` is present so `flake.lock` follows changes in `flake.nix` without updating unrelated inputs. Pass `packages` (such as `packages: default`, using flake package attribute names without `.#`) to also refresh fixed-output package hashes, and see [`nix-update.yml`](../.github/workflows/nix-update.yml) for all inputs and secrets.
 
-It skips fork pull requests, unlisted authors, and branches whose `HEAD` commit already matches the bot identity, committing only tracked changes. Configure `gitIgnoredAuthors` as shown in [Renovate hash refreshes](renovate.md#refresh-nix-dependency-hashes) so Renovate keeps rebasing and automerge working.
+It skips fork pull requests, authors outside `authors` (default `renovate[bot]`), and branches whose `HEAD` commit already matches the bot identity, committing only tracked changes. Configure `gitIgnoredAuthors` as shown in [Renovate hash refreshes](renovate.md#refresh-nix-dependency-hashes) so Renovate keeps rebasing and automerge working.
 
 ## Language jobs
 

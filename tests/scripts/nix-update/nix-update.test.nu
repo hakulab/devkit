@@ -317,7 +317,7 @@ def "test exits cleanly without committing when nothing changed" [] {
   let out = (run-nix-update $repo --packages "default")
 
   assert equal $out.result.exit_code 0 $out.result.stderr
-  assert str contains $out.result.stdout "No tracked files changed"
+  assert str contains $out.result.stdout "No tracked files changed after Nix update"
   assert equal $out.calls [
     {
       tool: "nix"
@@ -333,6 +333,19 @@ def "test exits cleanly without committing when nothing changed" [] {
 
   let after_sha = (^git -C $repo.remote rev-parse $repo.branch | str trim)
   assert equal $after_sha $before_sha
+
+  run-git -C $repo.work rm -q flake.nix
+  (
+    run-git
+      -C $repo.work
+      -c user.name="Renovate Bot"
+      -c user.email="29139614+renovate[bot]@users.noreply.github.com"
+      commit -m "chore: remove flake.nix"
+  )
+  let no_flake = (run-nix-update $repo)
+
+  assert equal $no_flake.result.exit_code 0 $no_flake.result.stderr
+  assert equal $no_flake.calls []
 }
 
 # --------------------------------------------------------------------------------------------------

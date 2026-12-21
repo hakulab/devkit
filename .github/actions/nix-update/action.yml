@@ -4,10 +4,10 @@ description: >-
 
 inputs:
   packages:
-    description: Optional whitespace- or newline-separated flake package attributes to update
+    description: Whitespace- or newline-separated flake packages for fixed-output hash refresh
     default: ''
   authors:
-    description: Whitespace-separated pull request author logins allowed to trigger updates
+    description: Whitespace- or newline-separated pull request author logins allowed to run
     default: 'renovate[bot]'
   app-slug:
     description: GitHub App slug used to derive bot author identity
