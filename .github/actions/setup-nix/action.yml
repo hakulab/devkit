@@ -4,9 +4,6 @@ description: Install Nix and configure the hakula niks3 binary cache
 inputs:
   extra_nix_config:
     description: Additional Nix configuration lines, appended after the action's defaults
-  niks3_server_url:
-    description: niks3 server URL
-    default: 'https://niks3.hakula.xyz'
 
 outputs:
   niks3_binary_dir:
@@ -39,6 +36,6 @@ runs:
       continue-on-error: true
       uses: Mic92/niks3-action@v1
       with:
-        server-url: ${{ inputs.niks3_server_url }}
+        server-url: https://niks3.hakula.xyz
         skip-push: >-
           ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}

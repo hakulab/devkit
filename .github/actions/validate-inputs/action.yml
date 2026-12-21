@@ -4,7 +4,7 @@ description: Validate shared reusable-workflow inputs
 inputs:
   macos:
     description: macOS leg mode (`always`, `non-pr`, or `never`)
-    default: '__unset__'
+    required: true
 
 runs:
   using: composite
@@ -15,7 +15,7 @@ runs:
         MACOS_MODE: ${{ inputs.macos }}
       run: |
         case "$MACOS_MODE" in
-          __unset__ | always | non-pr | never) ;;
+          always | non-pr | never) ;;
           *)
             echo "::error::Invalid macos input '$MACOS_MODE':" \
               "expected 'always', 'non-pr', or 'never'"

@@ -83,12 +83,15 @@ def setup-repo [
 def run-nix-update [
   repo: record
   --packages: string = ""
-  --allowed-authors: string = "renovate[bot]"
-  --pr-author: string = "renovate[bot]"
-  --app-slug: string = ""
+  --app-slug: string = "my-updater"
   --nix-files: record = {}
   --actions: record = {}
-  --gh-responses: record = {}
+  --gh-responses: record = {
+    "users/my-updater[bot]": {
+      id: 12345678
+      login: "my-updater[bot]"
+    }
+  }
 ] {
   let log = ($repo.root | path join "calls.jsonl")
   rm -f $log
@@ -110,8 +113,6 @@ def run-nix-update [
       NIX_UPDATE_TEST_ACTIONS: ($actions | to json --raw)
       NIX_UPDATE_TEST_GH_RESPONSES: ($gh_responses | to json --raw)
       PACKAGES: $packages
-      ALLOWED_AUTHORS: $allowed_authors
-      PR_AUTHOR: $pr_author
       APP_SLUG: $app_slug
       HEAD_REF: $repo.branch
       GH_TOKEN: "ghs_test_token"
@@ -161,6 +162,11 @@ def "test refreshes flake.lock commits only tracked files and pushes" [] {
   assert equal $out.result.exit_code 0 $out.result.stderr
   assert equal $out.calls [
     {
+      tool: "gh"
+      args: ["api" "users/my-updater[bot]"]
+      has_gh_token: true
+    }
+    {
       tool: "nix"
       args: ["flake" "lock"]
       has_gh_token: false
@@ -171,7 +177,7 @@ def "test refreshes flake.lock commits only tracked files and pushes" [] {
     ^git -C $repo.remote log -1 "--format=%an|%ae|%s" $repo.branch
     | str trim
   )
-  let expected_log = "github-actions[bot]|41898282+github-actions[bot]@users.noreply.github.com|chore(nix): update flake.lock"
+  let expected_log = "my-updater[bot]|12345678+my-updater[bot]@users.noreply.github.com|chore(nix): update flake.lock"
   assert equal $remote_log $expected_log
 
   let committed_files = (
@@ -295,6 +301,11 @@ def "test uses package hashes commit message when flake.lock is unchanged" [] {
   assert equal $out.result.exit_code 0 $out.result.stderr
   assert equal $out.calls [
     {
+      tool: "gh"
+      args: ["api" "users/my-updater[bot]"]
+      has_gh_token: true
+    }
+    {
       tool: "nix"
       args: ["flake" "lock"]
       has_gh_token: false
@@ -319,6 +330,11 @@ def "test exits cleanly without committing when nothing changed" [] {
   assert equal $out.result.exit_code 0 $out.result.stderr
   assert str contains $out.result.stdout "No tracked files changed after Nix update"
   assert equal $out.calls [
+    {
+      tool: "gh"
+      args: ["api" "users/my-updater[bot]"]
+      has_gh_token: true
+    }
     {
       tool: "nix"
       args: ["flake" "lock"]
@@ -345,35 +361,35 @@ def "test exits cleanly without committing when nothing changed" [] {
   let no_flake = (run-nix-update $repo)
 
   assert equal $no_flake.result.exit_code 0 $no_flake.result.stderr
-  assert equal $no_flake.calls []
+  assert equal $no_flake.calls [
+    {
+      tool: "gh"
+      args: ["api" "users/my-updater[bot]"]
+      has_gh_token: true
+    }
+  ]
 }
 
 # --------------------------------------------------------------------------------------------------
 # Guards
 # --------------------------------------------------------------------------------------------------
 
-def "test skips non-allowed pull request authors and bot-authored heads" [] {
-  let repo = (setup-repo)
-
-  let disallowed = (
-    run-nix-update $repo
-      --allowed-authors "renovate[bot] dependabot[bot]"
-      --pr-author "contributor"
-  )
-
-  assert equal $disallowed.result.exit_code 0 $disallowed.result.stderr
-  assert str contains $disallowed.result.stdout "Skipping nix-update"
-  assert equal $disallowed.calls []
-
+def "test skips bot-authored heads" [] {
   let bot_repo = (
     setup-repo
-      --initial-author-name "github-actions[bot]"
-      --initial-author-email "41898282+github-actions[bot]@users.noreply.github.com"
+      --initial-author-name "my-updater[bot]"
+      --initial-author-email "12345678+my-updater[bot]@users.noreply.github.com"
   )
 
   let bot_head = (run-nix-update $bot_repo --packages "default")
 
   assert equal $bot_head.result.exit_code 0 $bot_head.result.stderr
   assert str contains $bot_head.result.stdout "already matches bot email"
-  assert equal $bot_head.calls []
+  assert equal $bot_head.calls [
+    {
+      tool: "gh"
+      args: ["api" "users/my-updater[bot]"]
+      has_gh_token: true
+    }
+  ]
 }

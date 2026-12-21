@@ -11,9 +11,6 @@ inputs:
   auth_token_script:
     description: Shell command that prints the niks3 OIDC auth token JSON
     required: true
-  server_url:
-    description: niks3 server URL
-    default: 'https://niks3.hakula.xyz'
 
 runs:
   using: composite
@@ -24,7 +21,6 @@ runs:
         PINS: ${{ inputs.pins }}
         NIKS3_BIN: ${{ inputs.niks3_bin }}
         AUTH_TOKEN_SCRIPT: ${{ inputs.auth_token_script }}
-        SERVER_URL: ${{ inputs.server_url }}
       run: |
         action_root=$(cd "$GITHUB_ACTION_PATH/../../.." && pwd -P)
         nix run "path:$action_root#niks3-pin"

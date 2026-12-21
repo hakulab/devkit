@@ -11,30 +11,10 @@ on:
         description: Flake dev shell attribute providing Node and pnpm
         type: string
         default: ''
-      wrangler-environment:
-        description: Wrangler environment for a branch deployment
-        type: string
-        default: ''
-      d1-database:
-        description: D1 database name or binding to migrate remotely before deployment
-        type: string
-        default: ''
       artifact-name:
         description: Build artifact name to download before deploying
         type: string
         default: ''
-      artifact-path:
-        description: Destination path for the downloaded artifact (defaults to <directory>/dist)
-        type: string
-        default: ''
-      sparse-checkout:
-        description: Non-cone sparse-checkout patterns passed to actions/checkout
-        type: string
-        default: ''
-      submodules:
-        description: Check out submodules
-        type: boolean
-        default: false
       concurrency-group:
         description: Concurrency group name for serializing deployments
         type: string
@@ -68,9 +48,6 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-          sparse-checkout: ${{ inputs.sparse-checkout }}
-          sparse-checkout-cone-mode: ${{ inputs.sparse-checkout == '' }}
-          submodules: ${{ inputs.submodules }}
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
@@ -80,7 +57,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: ${{ inputs.artifact-name }}
-          path: ${{ inputs.artifact-path || format('{0}/dist', inputs.directory) }}
+          path: ${{ format('{0}/dist', inputs.directory) }}
 
       - name: Deploy
         uses: $/.github/actions/workers
@@ -88,8 +65,6 @@ jobs:
           directory: ${{ inputs.directory }}
           dev-shell: ${{ inputs.dev-shell }}
           install: 'true'
-          wrangler-environment: ${{ inputs.wrangler-environment }}
-          d1-database: ${{ inputs.d1-database }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
