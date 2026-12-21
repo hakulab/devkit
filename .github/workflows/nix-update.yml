@@ -4,29 +4,13 @@ on:
   workflow_call:
     inputs:
       packages:
-        description: Whitespace- or newline-separated flake package attribute names to update
-        type: string
-        default: 'default'
-      extra-args:
-        description: Optional whitespace-separated extra flags passed to nix-update
+        description: Whitespace- or newline-separated flake packages for fixed-output hash refresh
         type: string
         default: ''
       authors:
-        description: Whitespace-separated pull request author logins allowed to trigger updates
+        description: Whitespace- or newline-separated pull request author logins allowed to run
         type: string
         default: 'renovate[bot]'
-      commit-message:
-        description: Commit message used when package hashes change
-        type: string
-        default: 'chore(nix): update package hashes'
-      commit-author-name:
-        description: Optional Git author and committer name override
-        type: string
-        default: ''
-      commit-author-email:
-        description: Optional Git author and committer email override
-        type: string
-        default: ''
       submodules:
         description: Check out submodules
         type: boolean
@@ -47,7 +31,7 @@ permissions:
 
 jobs:
   update:
-    name: Update Nix Hashes
+    name: Update Nix
     if: >-
       github.event_name == 'pull_request' &&
       github.event.action != 'closed' &&
@@ -80,15 +64,11 @@ jobs:
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
 
-      - name: Update Nix hashes
+      - name: Update Nix
         uses: $/.github/actions/nix-update
         with:
           packages: ${{ inputs.packages }}
-          extra-args: ${{ inputs.extra-args }}
           authors: ${{ inputs.authors }}
-          commit-message: ${{ inputs.commit-message }}
-          commit-author-name: ${{ inputs.commit-author-name }}
-          commit-author-email: ${{ inputs.commit-author-email }}
           app-slug: ${{ steps.app-token.outputs.app-slug }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token || secrets.TOKEN }}

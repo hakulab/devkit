@@ -3,6 +3,7 @@
 # ==================================================================================================
 
 use std/assert
+use std-rfc/str
 use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../../scripts/nix-update.nu"
@@ -28,7 +29,7 @@ def setup-repo [
   --initial-author-name: string = "Renovate Bot"
   --initial-author-email: string = "29139614+renovate[bot]@users.noreply.github.com"
 ] {
-  let root = ($env.TMPDIR | path join "repo")
+  let root = (mktemp -d)
   let remote = ($root | path join "remote.git")
   let work = ($root | path join "work")
   mkdir $remote $work
@@ -37,8 +38,26 @@ def setup-repo [
   run-git init --initial-branch=main $work
   run-git -C $work remote add origin $remote
 
-  "hash-a = \"sha256-old-a\";\n" | save --force ($work | path join "pkg-a.nix")
-  "hash-b = \"sha256-old-b\";\n" | save --force ($work | path join "pkg-b.nix")
+  let flake_nix = (
+    '
+    {
+      inputs.devkit.url = "github:example/devkit/v11";
+    }
+    '
+    | str dedent
+  )
+  let flake_lock = (
+    {
+      nodes: {}
+      root: "root"
+      version: 7
+    }
+    | to json
+  )
+  $flake_nix | save --force ($work | path join "flake.nix")
+  $flake_lock | save --force ($work | path join "flake.lock")
+  'hash-a = "sha256-old-a";' | save --force ($work | path join "pkg-a.nix")
+  'hash-b = "sha256-old-b";' | save --force ($work | path join "pkg-b.nix")
 
   with-env {
     GIT_AUTHOR_NAME: $initial_author_name
@@ -46,7 +65,7 @@ def setup-repo [
     GIT_COMMITTER_NAME: $initial_author_name
     GIT_COMMITTER_EMAIL: $initial_author_email
   } {
-    run-git -C $work add pkg-a.nix pkg-b.nix
+    run-git -C $work add flake.nix flake.lock pkg-a.nix pkg-b.nix
     run-git -C $work commit -m "chore(deps): update lockfile"
   }
 
@@ -63,12 +82,11 @@ def setup-repo [
 
 def run-nix-update [
   repo: record
-  --packages: string = "default"
-  --extra-args: string = ""
+  --packages: string = ""
   --allowed-authors: string = "renovate[bot]"
   --pr-author: string = "renovate[bot]"
-  --commit-message: string = "chore(nix): update package hashes"
   --app-slug: string = ""
+  --nix-files: record = {}
   --actions: record = {}
   --gh-responses: record = {}
 ] {
@@ -88,15 +106,12 @@ def run-nix-update [
       GIT_CONFIG_GLOBAL: "/dev/null"
       GIT_CONFIG_NOSYSTEM: "1"
       NIX_UPDATE_TEST_LOG: $log
+      NIX_UPDATE_TEST_NIX_FILES: ($nix_files | to json --raw)
       NIX_UPDATE_TEST_ACTIONS: ($actions | to json --raw)
       NIX_UPDATE_TEST_GH_RESPONSES: ($gh_responses | to json --raw)
       PACKAGES: $packages
-      EXTRA_ARGS: $extra_args
       ALLOWED_AUTHORS: $allowed_authors
       PR_AUTHOR: $pr_author
-      COMMIT_MESSAGE: $commit_message
-      COMMIT_AUTHOR_NAME: ""
-      COMMIT_AUTHOR_EMAIL: ""
       APP_SLUG: $app_slug
       HEAD_REF: $repo.branch
       GH_TOKEN: "ghs_test_token"
@@ -126,39 +141,28 @@ def run-nix-update [
 # Updates and pushing
 # --------------------------------------------------------------------------------------------------
 
-def "test updates multiple packages commits only tracked files and pushes" [] {
+def "test refreshes flake.lock commits only tracked files and pushes" [] {
   let repo = (setup-repo)
-  let actions = {
-    pkg-a: {
-      files: {
-        "pkg-a.nix": "hash-a = \"sha256-new-a\";\n"
-        "untracked.tmp": "ignore me\n"
-      }
+  let updated_lock = (
+    {
+      nodes: {devkit: {}}
+      root: "root"
+      version: 7
     }
-    pkg-b: {
-      files: {
-        "pkg-b.nix": "hash-b = \"sha256-new-b\";\n"
-      }
-    }
+    | to json
+  )
+  let nix_files = {
+    "flake.lock": $updated_lock
+    "untracked.tmp": "ignore me"
   }
 
-  let out = (
-    run-nix-update $repo
-      --packages "pkg-a\n  pkg-b"
-      --extra-args "--build --commit=false"
-      --actions $actions
-  )
+  let out = (run-nix-update $repo --nix-files $nix_files)
 
   assert equal $out.result.exit_code 0 $out.result.stderr
   assert equal $out.calls [
     {
-      tool: "nix-update"
-      args: ["--flake" "--version=skip" "--build" "--commit=false" "pkg-a"]
-      has_gh_token: false
-    }
-    {
-      tool: "nix-update"
-      args: ["--flake" "--version=skip" "--build" "--commit=false" "pkg-b"]
+      tool: "nix"
+      args: ["flake" "lock"]
       has_gh_token: false
     }
   ]
@@ -167,7 +171,7 @@ def "test updates multiple packages commits only tracked files and pushes" [] {
     ^git -C $repo.remote log -1 "--format=%an|%ae|%s" $repo.branch
     | str trim
   )
-  let expected_log = "github-actions[bot]|41898282+github-actions[bot]@users.noreply.github.com|chore(nix): update package hashes"
+  let expected_log = "github-actions[bot]|41898282+github-actions[bot]@users.noreply.github.com|chore(nix): update flake.lock"
   assert equal $remote_log $expected_log
 
   let committed_files = (
@@ -175,7 +179,7 @@ def "test updates multiple packages commits only tracked files and pushes" [] {
     | lines
     | sort
   )
-  assert equal $committed_files ["pkg-a.nix" "pkg-b.nix"]
+  assert equal $committed_files ["flake.lock"]
 
   let untracked = (^git -C $repo.work ls-files --others --exclude-standard | lines)
   assert equal $untracked ["untracked.tmp"]
@@ -185,12 +189,35 @@ def "test updates multiple packages commits only tracked files and pushes" [] {
   assert (not ($git_config | str contains "ghs_test_token"))
 }
 
-def "test derives author identity from GitHub App slug" [] {
+def "test refreshes flake.lock and packages with GitHub App author" [] {
   let repo = (setup-repo)
+  let updated_lock = (
+    {
+      nodes: {devkit: {}}
+      root: "root"
+      version: 7
+    }
+    | to json
+  )
+  let nix_files = {
+    "flake.lock": $updated_lock
+  }
+  let packages = (
+    "
+    pkg-a
+      pkg-b
+    "
+    | str dedent
+  )
   let actions = {
-    default: {
+    pkg-a: {
       files: {
-        "pkg-a.nix": "hash-a = \"sha256-app\";\n"
+        "pkg-a.nix": 'hash-a = "sha256-new-a";'
+      }
+    }
+    pkg-b: {
+      files: {
+        "pkg-b.nix": 'hash-b = "sha256-new-b";'
       }
     }
   }
@@ -203,8 +230,9 @@ def "test derives author identity from GitHub App slug" [] {
 
   let out = (
     run-nix-update $repo
+      --packages $packages
       --app-slug "my-updater"
-      --commit-message "chore(nix): refresh hashes"
+      --nix-files $nix_files
       --actions $actions
       --gh-responses $gh
   )
@@ -217,8 +245,18 @@ def "test derives author identity from GitHub App slug" [] {
       has_gh_token: true
     }
     {
+      tool: "nix"
+      args: ["flake" "lock"]
+      has_gh_token: false
+    }
+    {
       tool: "nix-update"
-      args: ["--flake" "--version=skip" "default"]
+      args: ["--flake" "--version=skip" "pkg-a"]
+      has_gh_token: false
+    }
+    {
+      tool: "nix-update"
+      args: ["--flake" "--version=skip" "pkg-b"]
       has_gh_token: false
     }
   ]
@@ -227,20 +265,65 @@ def "test derives author identity from GitHub App slug" [] {
     ^git -C $repo.remote log -1 "--format=%an|%ae|%s" $repo.branch
     | str trim
   )
-  assert equal $remote_log (
-    "my-updater[bot]|12345678+my-updater[bot]@users.noreply.github.com|chore(nix): refresh hashes"
+  let expected_log = "my-updater[bot]|12345678+my-updater[bot]@users.noreply.github.com|chore(nix): update flake.lock and package hashes"
+  assert equal $remote_log $expected_log
+
+  let committed_files = (
+    ^git -C $repo.remote diff-tree --no-commit-id --name-only -r $repo.branch
+    | lines
+    | sort
   )
+  assert equal $committed_files ["flake.lock" "pkg-a.nix" "pkg-b.nix"]
 }
 
-def "test exits cleanly without committing when nix-update makes no changes" [] {
+def "test uses package hashes commit message when flake.lock is unchanged" [] {
+  let repo = (setup-repo)
+  let actions = {
+    default: {
+      files: {
+        "pkg-a.nix": 'hash-a = "sha256-new-a";'
+      }
+    }
+  }
+
+  let out = (
+    run-nix-update $repo
+      --packages "default"
+      --actions $actions
+  )
+
+  assert equal $out.result.exit_code 0 $out.result.stderr
+  assert equal $out.calls [
+    {
+      tool: "nix"
+      args: ["flake" "lock"]
+      has_gh_token: false
+    }
+    {
+      tool: "nix-update"
+      args: ["--flake" "--version=skip" "default"]
+      has_gh_token: false
+    }
+  ]
+
+  let remote_subject = (^git -C $repo.remote log -1 "--format=%s" $repo.branch | str trim)
+  assert equal $remote_subject "chore(nix): update package hashes"
+}
+
+def "test exits cleanly without committing when nothing changed" [] {
   let repo = (setup-repo)
   let before_sha = (^git -C $repo.remote rev-parse $repo.branch | str trim)
 
   let out = (run-nix-update $repo --packages "default")
 
   assert equal $out.result.exit_code 0 $out.result.stderr
-  assert str contains $out.result.stdout "No tracked files changed"
+  assert str contains $out.result.stdout "No tracked files changed after Nix update"
   assert equal $out.calls [
+    {
+      tool: "nix"
+      args: ["flake" "lock"]
+      has_gh_token: false
+    }
     {
       tool: "nix-update"
       args: ["--flake" "--version=skip" "default"]
@@ -250,36 +333,47 @@ def "test exits cleanly without committing when nix-update makes no changes" [] 
 
   let after_sha = (^git -C $repo.remote rev-parse $repo.branch | str trim)
   assert equal $after_sha $before_sha
+
+  run-git -C $repo.work rm -q flake.nix
+  (
+    run-git
+      -C $repo.work
+      -c user.name="Renovate Bot"
+      -c user.email="29139614+renovate[bot]@users.noreply.github.com"
+      commit -m "chore: remove flake.nix"
+  )
+  let no_flake = (run-nix-update $repo)
+
+  assert equal $no_flake.result.exit_code 0 $no_flake.result.stderr
+  assert equal $no_flake.calls []
 }
 
 # --------------------------------------------------------------------------------------------------
 # Guards
 # --------------------------------------------------------------------------------------------------
 
-def "test skips when pull request author is not allowed" [] {
+def "test skips non-allowed pull request authors and bot-authored heads" [] {
   let repo = (setup-repo)
 
-  let out = (
+  let disallowed = (
     run-nix-update $repo
       --allowed-authors "renovate[bot] dependabot[bot]"
       --pr-author "contributor"
   )
 
-  assert equal $out.result.exit_code 0 $out.result.stderr
-  assert str contains $out.result.stdout "Skipping nix-update"
-  assert equal $out.calls []
-}
+  assert equal $disallowed.result.exit_code 0 $disallowed.result.stderr
+  assert str contains $disallowed.result.stdout "Skipping nix-update"
+  assert equal $disallowed.calls []
 
-def "test skips when head commit author email already matches bot email" [] {
-  let repo = (
+  let bot_repo = (
     setup-repo
       --initial-author-name "github-actions[bot]"
       --initial-author-email "41898282+github-actions[bot]@users.noreply.github.com"
   )
 
-  let out = (run-nix-update $repo --packages "default")
+  let bot_head = (run-nix-update $bot_repo --packages "default")
 
-  assert equal $out.result.exit_code 0 $out.result.stderr
-  assert str contains $out.result.stdout "already matches bot email"
-  assert equal $out.calls []
+  assert equal $bot_head.result.exit_code 0 $bot_head.result.stderr
+  assert str contains $bot_head.result.stdout "already matches bot email"
+  assert equal $bot_head.calls []
 }

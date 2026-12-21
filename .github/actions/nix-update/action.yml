@@ -1,41 +1,26 @@
-name: Update Nix Hashes
-description: Refresh fixed-output derivation hashes on eligible pull requests and push updates
+name: Update Nix
+description: >-
+  Refresh flake.lock and fixed-output derivation hashes on eligible pull requests and push updates
 
 inputs:
   packages:
-    description: Whitespace- or newline-separated flake package attribute names to update
-    default: 'default'
-  extra-args:
-    description: Optional whitespace-separated extra flags passed to nix-update
+    description: Whitespace- or newline-separated flake packages for fixed-output hash refresh
     default: ''
   authors:
-    description: Whitespace-separated pull request author logins allowed to trigger updates
+    description: Whitespace- or newline-separated pull request author logins allowed to run
     default: 'renovate[bot]'
-  commit-message:
-    description: Commit message used when package hashes change
-    default: 'chore(nix): update package hashes'
-  commit-author-name:
-    description: Optional Git author and committer name override
-    default: ''
-  commit-author-email:
-    description: Optional Git author and committer email override
-    default: ''
   app-slug:
-    description: GitHub App slug used to derive bot author identity when no override is set
+    description: GitHub App slug used to derive bot author identity
     default: ''
 
 runs:
   using: composite
   steps:
-    - name: Update Nix hashes
+    - name: Update Nix
       shell: bash
       env:
         PACKAGES: ${{ inputs.packages }}
-        EXTRA_ARGS: ${{ inputs.extra-args }}
         ALLOWED_AUTHORS: ${{ inputs.authors }}
-        COMMIT_MESSAGE: ${{ inputs.commit-message }}
-        COMMIT_AUTHOR_NAME: ${{ inputs.commit-author-name }}
-        COMMIT_AUTHOR_EMAIL: ${{ inputs.commit-author-email }}
         APP_SLUG: ${{ inputs.app-slug }}
         HEAD_REF: ${{ github.event.pull_request.head.ref }}
         PR_AUTHOR: ${{ github.event.pull_request.user.login }}
