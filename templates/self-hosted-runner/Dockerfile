@@ -2,18 +2,25 @@ FROM ghcr.io/actions/actions-runner:latest
 
 USER root
 
-RUN install -d -m 755 /etc/apt/keyrings \
-  && curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+RUN install -d -m 0755 /etc/apt/keyrings \
+  && curl https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+    -fsSL \
     -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
   && chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg \
   && printf 'deb [arch=%s signed-by=%s] https://cli.github.com/packages stable main\n' \
     "$(dpkg --print-architecture)" \
     /etc/apt/keyrings/githubcli-archive-keyring.gpg \
-    > /etc/apt/sources.list.d/github-cli.list \
-  && apt-get update \
-  && apt-get install -y --no-install-recommends gh zstd \
-  && rm -rf /var/lib/apt/lists/* \
-  && install -d -o runner -g runner /home/runner/.cargo /runner-data
+    > /etc/apt/sources.list.d/github-cli.list
+
+RUN apt-get update \
+  && apt-get install gh zstd \
+    -y \
+    --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/*
+
+RUN install -d /home/runner/.cargo /runner-data \
+  -o runner \
+  -g runner
 
 COPY --chmod=755 entrypoint.sh /usr/local/bin/runner-entrypoint.sh
 
