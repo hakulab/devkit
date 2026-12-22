@@ -3,7 +3,7 @@ FROM ghcr.io/actions/actions-runner:latest
 USER root
 
 RUN apt-get update \
-  && apt-get install -y --no-install-recommends zstd \
+  && apt-get install -y --no-install-recommends gh zstd \
   && rm -rf /var/lib/apt/lists/* \
   && install -d -o runner -g runner /home/runner/.cargo /runner-data
 
