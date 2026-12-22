@@ -62,6 +62,7 @@ rhysd
 rustc
 rustdoc
 rustup
+seccomp
 sgconfig
 shellcheck
 shfmt
@@ -72,6 +73,7 @@ stdenv
 striptags
 substituters
 Swatinem
+syscalls
 taiki
 taplo
 tera

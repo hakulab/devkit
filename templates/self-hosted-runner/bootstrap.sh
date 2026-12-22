@@ -12,9 +12,22 @@ Mint a transient GitHub Actions registration token, start the nix-daemon and
 runner services, fix cargo-cache volume ownership, and recreate the runner
 without RUNNER_TOKEN so no registration token persists.
 
+If the runner-data volume already contains .runner, existing registration is
+reused. To re-register cleanly without clearing nix-store or cargo-cache, stop
+the runner and remove the runner-data volume before rerunning this script.
+
 Environment variables:
   RUNNER_PLATFORM  Target container platform (default: linux/amd64)
 EOF
+}
+
+cleanup_runner() {
+  unset token || true
+  RUNNER_TOKEN="" docker compose rm \
+    -f \
+    -s \
+    runner \
+    >/dev/null 2>&1 || true
 }
 
 wait_for_registration() {
@@ -78,30 +91,35 @@ main() {
   export RUNNER_NAME="$runner_name"
   export RUNNER_LABELS="$runner_labels"
 
-  local token
   token="$(
     gh api "repos/$repo/actions/runners/registration-token" \
       -X POST \
       --jq .token
   )"
 
+  trap cleanup_runner EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+
   RUNNER_TOKEN="$token" docker compose up -d nix-daemon runner
+  unset token
 
   wait_for_registration
 
-  # Named Docker volumes default to root ownership; match the runner user (1001:121).
+  # Named Docker volumes default to root ownership; match the runner user.
   docker compose exec \
     -T \
     -u 0 \
     runner \
-    chown -R 1001:121 /home/runner/.cargo
+    chown -R runner:runner /home/runner/.cargo
 
-  unset token
   RUNNER_TOKEN="" docker compose up \
     -d \
     --force-recreate \
     --no-deps \
     runner
+
+  trap - EXIT INT TERM
 }
 
 main "$@"
