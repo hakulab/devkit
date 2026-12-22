@@ -22,12 +22,13 @@ EOF
 }
 
 cleanup_runner() {
-  unset token || true
+  unset token
   RUNNER_TOKEN="" docker compose rm \
     -f \
     -s \
     runner \
-    >/dev/null 2>&1 || true
+    >/dev/null 2>&1 \
+    || true
 }
 
 wait_for_registration() {
