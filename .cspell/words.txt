@@ -10,6 +10,7 @@ devkit
 direnv
 doctoc
 dont
+dpkg
 endfor
 endmacro
 envrc
@@ -22,6 +23,7 @@ fetchurl
 fileset
 formatdoc
 GHCup
+githubcli
 GraalVM
 hakula
 hakulab
@@ -30,6 +32,7 @@ hostedtoolcache
 hustcer
 indoc
 intraword
+keyrings
 lockfiles
 marocchino
 maxlevel
