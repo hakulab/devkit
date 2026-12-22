@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.1.0] - 2026-12-22
+
+### Added
+
+- _(ci)_ `nix.yml` and `rust.yml` accept an optional `linux-runner` input (defaulting to `ubuntu-latest`) to target a custom or self-hosted runner label for Linux jobs, including the `update` job in `nix.yml` and the `msrv` job in `rust.yml`. ([#211](https://github.com/hakulab/devkit/pull/211))
+
+[12.1.0]: https://github.com/hakulab/devkit/compare/v12.0.0...v12.1.0
+
 ## [12.0.0] - 2026-12-21
 
 ### Breaking changes
