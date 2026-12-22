@@ -15,22 +15,16 @@ services:
       start_period: 5s
 
   runner:
-    image: myoung34/github-runner:ubuntu-noble
+    build: .
     platform: ${RUNNER_PLATFORM:-linux/amd64}
     restart: unless-stopped
     depends_on:
       nix-daemon:
         condition: service_healthy
     environment:
-      RUNNER_SCOPE: repo
       REPO_URL: ${REPO_URL:?Set REPO_URL to https://github.com/<owner>/<repo>}
       RUNNER_NAME: ${RUNNER_NAME:-self-hosted-runner}
-      LABELS: ${RUNNER_LABELS:-self-hosted-linux}
-      RUN_AS_ROOT: 'false'
-      RANDOM_RUNNER_SUFFIX: 'false'
-      DISABLE_AUTOMATIC_DEREGISTRATION: 'true'
-      CONFIGURED_ACTIONS_RUNNER_FILES_DIR: /runner-data
-      UNSET_CONFIG_VARS: 'true'
+      RUNNER_LABELS: ${RUNNER_LABELS:-self-hosted-linux}
       RUNNER_TOKEN: ${RUNNER_TOKEN:-}
       NIX_REMOTE: daemon
       NIX_SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt

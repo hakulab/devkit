@@ -78,9 +78,9 @@ On `nix.yml` and `rust.yml`, pass `linux-runner` to override the default `ubuntu
 
 Use the Docker Compose template in [`templates/self-hosted-runner`](../templates/self-hosted-runner/) to run a local Linux runner backed by a shared `nix-daemon` and the `https://cache.hakula.xyz` substituter.
 
-1. Install Docker with Compose (`docker compose`) and an authenticated GitHub CLI (`gh`) with repository admin access. On Apple Silicon macOS with Docker Desktop, enable Rosetta for `x86_64/amd64` emulation so the default `linux/amd64` images run near native speed, or set `RUNNER_PLATFORM=linux/arm64` for native ARM64 runs.
+1. Install Docker with Compose (`docker compose`), [Nushell](https://www.nushell.sh/), and an authenticated GitHub CLI (`gh`) with repository admin access. On Apple Silicon macOS with Docker Desktop, enable Rosetta for `x86_64/amd64` emulation so the default `linux/amd64` images run near native speed, or set `RUNNER_PLATFORM=linux/arm64` for native ARM64 runs.
 
-2. Copy [`templates/self-hosted-runner`](../templates/self-hosted-runner/) to a host directory and run `./bootstrap.sh <owner>/<repo> [runner-name] [runner-labels]` (default label: `self-hosted-linux`). The script mints a transient registration token, starts `nix-daemon` and the runner, fixes `cargo-cache` volume ownership for the runner user, and recreates the runner without `RUNNER_TOKEN` so no token persists on disk or in container environment variables. To re-register an existing runner cleanly, stop the runner and remove its `runner-data` volume before rerunning `./bootstrap.sh`.
+2. Copy [`templates/self-hosted-runner`](../templates/self-hosted-runner/) to a host directory and run `./bootstrap.nu <owner>/<repo> [runner-name] [runner-labels]` (default label: `self-hosted-linux`). The script mints a transient registration token, builds and starts `nix-daemon` and the runner, and recreates the runner without `RUNNER_TOKEN` so no token persists on disk or in container environment variables. Pass `--re-register` to clear existing registration files in `runner-data` and register again without removing `nix-store` or `cargo-cache`.
 
 3. Pass the matching label to `linux-runner` in `nix.yml` and `rust.yml`.
 
