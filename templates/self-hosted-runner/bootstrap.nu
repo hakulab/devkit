@@ -7,62 +7,16 @@
 const SCRIPT_DIR = path self "."
 const REGISTRATION_TIMEOUT = 60
 
-# Register and start a Docker self-hosted GitHub Actions runner backed by a shared nix-daemon.
-def main [
-  repo: string # Target repository as OWNER/REPO
-  runner_name?: string # Runner name (default: <repo>-runner)
-  runner_labels?: string # Comma-separated runner labels (default: self-hosted-linux)
-  --re-register # Clear existing registration files in runner-data before registering
-] {
-  if ($repo !~ '^[^/]+/[^/]+$') {
-    error make {msg: $"Repository must be in OWNER/REPO format: ($repo)"}
-  }
-
-  let repo_name = ($repo | split row "/" | get 1)
-  let resolved_name = ($runner_name | default $"($repo_name)-runner")
-  let resolved_labels = ($runner_labels | default "self-hosted-linux")
-
-  cd $SCRIPT_DIR
-
-  with-env {
-    REPO_URL: $"https://github.com/($repo)"
-    RUNNER_NAME: $resolved_name
-    RUNNER_LABELS: $resolved_labels
-  } {
-    if $re_register {
-      clear-registration
-    }
-
-    if (is-registered) {
-      with-env {RUNNER_TOKEN: ""} {
-        (
-          ^docker compose up
-            -d
-            --build
-            nix-daemon
-            runner
-        )
-      }
-      return
-    }
-
-    let token = (mint-registration-token $repo)
-    try {
-      with-env {RUNNER_TOKEN: $token} {
-        (
-          ^docker compose up
-            -d
-            --build
-            nix-daemon
-            runner
-        )
-      }
-      wait-for-registration
-      recreate-runner-without-token
-    } catch {|err|
-      cleanup-runner
-      error make $err.raw
-    }
+def cleanup-runner []: nothing -> nothing {
+  with-env {RUNNER_TOKEN: ""} {
+    (
+      ^docker compose rm
+        --stop
+        --force
+        runner
+      | complete
+      | ignore
+    )
   }
 }
 
@@ -85,17 +39,16 @@ def clear-registration []: nothing -> nothing {
 
 def is-registered []: nothing -> bool {
   with-env {RUNNER_TOKEN: ""} {
-    let result = (
+    let out = (
       ^docker compose run
         --rm
         --no-deps
-        --entrypoint test
+        --entrypoint sh
         runner
-        -f
-        "/runner-data/.runner"
-      | complete
+        -c 'if [ -f /runner-data/.runner ]; then echo yes; else echo no; fi'
+      | str trim
     )
-    $result.exit_code == 0
+    $out == "yes"
   }
 }
 
@@ -141,15 +94,53 @@ def recreate-runner-without-token []: nothing -> nothing {
   }
 }
 
-def cleanup-runner []: nothing -> nothing {
-  with-env {RUNNER_TOKEN: ""} {
-    (
-      ^docker compose rm
-        --stop
-        --force
-        runner
-      | complete
-      | ignore
-    )
+# Register and start a Docker self-hosted GitHub Actions runner backed by a shared nix-daemon.
+def main [
+  repo: string # Target repository as OWNER/REPO
+  runner_name?: string # Runner name (default: <repo>-runner)
+  runner_labels?: string # Comma-separated runner labels (default: self-hosted-linux)
+  --re-register # Clear existing registration files in runner-data before registering
+] {
+  if ($repo !~ '^[^/]+/[^/]+$') {
+    error make {msg: $"Repository must be in OWNER/REPO format: ($repo)"}
+  }
+
+  let repo_name = ($repo | split row "/" | get 1)
+  let resolved_name = ($runner_name | default $"($repo_name)-runner")
+  let resolved_labels = ($runner_labels | default "self-hosted-linux")
+
+  cd $SCRIPT_DIR
+
+  with-env {
+    REPO_URL: $"https://github.com/($repo)"
+    RUNNER_NAME: $resolved_name
+    RUNNER_LABELS: $resolved_labels
+  } {
+    with-env {RUNNER_TOKEN: ""} {
+      ^docker compose build runner
+    }
+
+    if $re_register {
+      clear-registration
+    }
+
+    if (is-registered) {
+      with-env {RUNNER_TOKEN: ""} {
+        ^docker compose up -d nix-daemon runner
+      }
+      return
+    }
+
+    let token = (mint-registration-token $repo)
+    try {
+      with-env {RUNNER_TOKEN: $token} {
+        ^docker compose up -d nix-daemon runner
+      }
+      wait-for-registration
+      recreate-runner-without-token
+    } catch {|err|
+      cleanup-runner
+      error make $err.raw
+    }
   }
 }
