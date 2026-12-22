@@ -25,6 +25,7 @@ GHCup
 GraalVM
 hakula
 hakulab
+healthcheck
 hostedtoolcache
 hustcer
 indoc
@@ -35,6 +36,7 @@ maxlevel
 minversion
 mktemp
 msrv
+myoung
 mypy
 niks3
 nixfmt
