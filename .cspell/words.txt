@@ -25,6 +25,7 @@ GHCup
 GraalVM
 hakula
 hakulab
+healthcheck
 hostedtoolcache
 hustcer
 indoc
@@ -57,9 +58,11 @@ pytest
 pythonpath
 realise
 rhysd
+rsaparams
 rustc
 rustdoc
 rustup
+seccomp
 sgconfig
 shellcheck
 shfmt
@@ -70,6 +73,7 @@ stdenv
 striptags
 substituters
 Swatinem
+syscalls
 taiki
 taplo
 tera
@@ -82,3 +86,4 @@ wakatime
 worktree
 worktrees
 writedoc
+zstd

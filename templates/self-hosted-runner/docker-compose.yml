@@ -1,0 +1,42 @@
+services:
+  nix-daemon:
+    image: nixos/nix:latest
+    platform: ${RUNNER_PLATFORM:-linux/amd64}
+    restart: unless-stopped
+    command: ['nix-daemon']
+    volumes:
+      - nix-store:/nix
+      - ./nix.conf:/etc/nix/nix.conf:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'NIX_REMOTE=daemon nix store ping']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+
+  runner:
+    build: .
+    platform: ${RUNNER_PLATFORM:-linux/amd64}
+    restart: unless-stopped
+    depends_on:
+      nix-daemon:
+        condition: service_healthy
+    environment:
+      REPO_URL: ${REPO_URL:?Set REPO_URL to https://github.com/<owner>/<repo>}
+      RUNNER_NAME: ${RUNNER_NAME:-self-hosted-runner}
+      RUNNER_LABELS: ${RUNNER_LABELS:-self-hosted-linux}
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+      NIX_REMOTE: daemon
+      NIX_SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+      NIX_PROFILES: /nix/var/nix/profiles/default
+      PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/nix/var/nix/profiles/default/bin
+    volumes:
+      - nix-store:/nix
+      - ./nix.conf:/etc/nix/nix.conf:ro
+      - cargo-cache:/home/runner/.cargo
+      - runner-data:/runner-data
+
+volumes:
+  nix-store:
+  cargo-cache:
+  runner-data:
