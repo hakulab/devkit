@@ -7,21 +7,33 @@ on:
         description: Upload the `coverage/lcov.info` that the tests write to Codecov
         type: boolean
         default: true
+      dev-shell:
+        description: Flake dev shell attribute providing Node and pnpm
+        type: string
+        default: ''
+      directory:
+        description: Directory containing the Node package
+        type: string
+        default: '.'
+      linux-runner:
+        description: Runner label for Linux jobs
+        type: string
+        default: 'ubuntu-latest'
       macos:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
         default: 'never'
 
-permissions:
-  contents: read
+# Callers control permissions: grant `contents: read`, plus `id-token: write` on public repositories
+# for `niks3` cache pushes and Codecov OIDC.
 
 jobs:
   node:
     name: Node Check (${{ matrix.os }})
-    runs-on: ${{ matrix.os == 'macOS' && 'macos-latest' || 'ubuntu-latest' }}
-    permissions:
-      contents: read
-      id-token: write
+    runs-on: ${{ matrix.os == 'macOS' && 'macos-latest' || inputs.linux-runner }}
+    env:
+      DEV_SHELL: ${{ inputs.dev-shell != '' && format('.#{0}', inputs.dev-shell) || '.' }}
+      DIRECTORY: ${{ inputs.directory }}
     strategy:
       fail-fast: false
       matrix:
@@ -51,16 +63,18 @@ jobs:
 
       - name: Install dependencies
         run: |
-          nix develop \
+          nix develop "$DEV_SHELL" \
             --print-build-logs \
-            -c pnpm install --frozen-lockfile
+            -c pnpm \
+              --dir "$DIRECTORY" \
+              install --frozen-lockfile
 
       - name: Run tests
-        run: nix develop -c pnpm test
+        run: nix develop "$DEV_SHELL" -c pnpm --dir "$DIRECTORY" test
 
       - name: Upload to Codecov
-        if: ${{ inputs.coverage }}
+        if: ${{ inputs.coverage && github.event.repository.visibility == 'public' }}
         uses: codecov/codecov-action@v7
         with:
-          files: coverage/lcov.info
+          files: ${{ inputs.directory }}/coverage/lcov.info
           use_oidc: true
