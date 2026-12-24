@@ -65,7 +65,9 @@ jobs:
         run: |
           nix develop "$DEV_SHELL" \
             --print-build-logs \
-            -c pnpm --dir "$DIRECTORY" install --frozen-lockfile
+            -c pnpm \
+              --dir "$DIRECTORY" \
+              install --frozen-lockfile
 
       - name: Run tests
         run: nix develop "$DEV_SHELL" -c pnpm --dir "$DIRECTORY" test
