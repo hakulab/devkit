@@ -125,30 +125,7 @@ Start the repository's `.envrc` with a shell directive so shellcheck can lint it
 
 ## Run a lockfile-pinned tool
 
-ESLint and TypeScript use `pnpm-lock.yaml`, and mypy uses `uv.lock`. For hooks that need project dependencies, set `package` with `dk.nodeTool` or `dk.uvTool`. Include the matching toolchain in the dev shell to use the same runtime versions interactively.
-
-For a Node package in a subdirectory, use `dk.nodeToolIn "<dir>" "<cmd>"` from [`nix/lib.nix`](../nix/lib.nix). It resolves `<dir>` from the repository root so interactive invocations from subdirectories work, and `run-hooks` installs each directory's lockfile once. Scope `files` to the subdirectory for hooks that should only check that package.
-
-```nix
-hooks = {
-  eslint = {
-    enable = true;
-    package = dk.nodeToolIn "web" "eslint";
-    files = "^web/.*\\.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$";
-  };
-  tsc = {
-    enable = true;
-    package = dk.nodeToolIn "web" "tsc";
-    files = "^web/.*\\.(ts|tsx|mts|cts)$";
-  };
-  prettier = {
-    enable = true;
-    package = dk.nodeToolIn "web" "prettier";
-  };
-};
-```
-
-Leaving `files` unset on `prettier` lets the subdirectory's Prettier also format root JSON and YAML files. If `.prettierrc.json` lives inside `<dir>`, set `hooks.prettier.settings.configPath` to that path.
+ESLint and TypeScript use `pnpm-lock.yaml`, and mypy uses `uv.lock`. For hooks that need project dependencies, set the package via `dk.nodeTool` or `dk.uvTool`. Include the matching toolchain in the dev shell to use the same runtime versions interactively.
 
 ### Declare pnpm
 

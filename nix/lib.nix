@@ -13,72 +13,37 @@
 
 let
   inherit (pkgs) lib;
-  esc = lib.escapeShellArg;
 
   # ------------------------------------------------------------------------------------------------
   # Locked tools
   # ------------------------------------------------------------------------------------------------
+  lockedTool =
+    runtimeInputs: runner: prepare: command:
+    pkgs.writeShellApplication {
+      name = command;
+      text = "exec ${runner} ${command} \"$@\"";
+      inherit runtimeInputs;
+      passthru.prepare = pkgs.writeShellApplication (prepare // { inherit runtimeInputs; });
+    };
+
   nodeToolchain = {
     nodejs = pkgs.nodejs_26;
     pnpm = pkgs.pnpm_12;
   };
 
-  nodeToolIn =
-    dir: command:
-    let
-      runtimeInputs = builtins.attrValues nodeToolchain;
-      dirArgs = lib.optionalString (dir != ".") " --dir ${esc dir}";
-    in
-    pkgs.writeShellApplication {
-      name = command;
-      text =
-        if dir == "." then
-          ''exec pnpm exec ${esc command} "$@"''
-        else
-          ''
-            root=$(
-              ${lib.getExe pkgs.git} rev-parse --show-toplevel 2>/dev/null || printf '%s' "$PWD"
-            )
-            dir=${esc dir}
-            args=()
-            for arg in "$@"; do
-              if [[ "$arg" != -* && "$arg" != /* && -e "$arg" ]]; then
-                args+=("$PWD/$arg")
-              else
-                args+=("$arg")
-              fi
-            done
-            exec pnpm --dir "$root/$dir" exec ${esc command} "''${args[@]}"
-          '';
-      inherit runtimeInputs;
-      passthru.prepare = pkgs.writeShellApplication {
-        name = "pnpm-install";
-        text = "exec pnpm${dirArgs} install --frozen-lockfile";
-        inherit runtimeInputs;
-      };
-    };
-
-  nodeTool = nodeToolIn ".";
+  nodeTool = lockedTool (builtins.attrValues nodeToolchain) "pnpm exec" {
+    name = "pnpm-install";
+    text = "exec pnpm install --frozen-lockfile";
+  };
 
   uvToolchain = {
     inherit uv;
   };
 
-  uvTool =
-    command:
-    let
-      runtimeInputs = builtins.attrValues uvToolchain;
-    in
-    pkgs.writeShellApplication {
-      name = command;
-      text = ''exec uv run --locked ${esc command} "$@"'';
-      inherit runtimeInputs;
-      passthru.prepare = pkgs.writeShellApplication {
-        name = "uv-sync";
-        text = "exec uv sync --locked";
-        inherit runtimeInputs;
-      };
-    };
+  uvTool = lockedTool (builtins.attrValues uvToolchain) "uv run --locked" {
+    name = "uv-sync";
+    text = "exec uv sync --locked";
+  };
 
   # ------------------------------------------------------------------------------------------------
   # Nushell tools
@@ -140,7 +105,6 @@ in
     markdownlintConfig
     mkNuApplication
     nodeTool
-    nodeToolIn
     nodeToolchain
     nu-check
     nu-test
