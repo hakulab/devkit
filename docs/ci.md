@@ -54,7 +54,7 @@ When adding checks, keep both of these settings on the gate required by the [bra
 | ----------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [Nix](../.github/workflows/nix.yml)                         | Flake checks, shared hooks, and Renovate Nix updates     | Grant `id-token: write` on public repositories, expose packages under `checks`, include `preCommit` in the default dev shell, and pass `secrets: inherit` for [Nix updates](#refresh-nix-hashes) |
 | [Python](../.github/workflows/python.yml)                   | Python tests and coverage                                | Configure pytest in `pyproject.toml`                                                                                                                                                             |
-| [Node](../.github/workflows/node.yml)                       | Node checks and coverage                                 | Grant `id-token: write` on public repositories, define `test` (or pass `scripts`), and set `working-directory` or `dev-shell` for a subdirectory package                                         |
+| [Node](../.github/workflows/node.yml)                       | Node tests and coverage                                  | Grant `id-token: write` on public repositories, define the package's `test` script, and set `directory` or `dev-shell` for a subdirectory package                                                |
 | [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, docs, dependency, and MSRV checks | Grant `id-token: write` on public repositories, add `deny.toml` for `cargo-deny`, and pass `msrv: true`, `all_features: true`, or `coverage: false`                                              |
 | [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment             | Grant `id-token: write`, define `deploy`, and pass `CLOUDFLARE_API_TOKEN` ([Workers](#deploy-a-cloudflare-worker))                                                                               |
 | [Workers preview](../.github/workflows/workers-preview.yml) | Pull request Workers preview deployment and comment      | Grant `pull-requests: write` and pass `CLOUDFLARE_API_TOKEN` ([Previews](#deploy-and-clean-up-pull-request-previews))                                                                            |
@@ -82,7 +82,7 @@ Use the Docker Compose template in [`templates/self-hosted-runner`](../templates
 
 2. Copy [`templates/self-hosted-runner`](../templates/self-hosted-runner/) to a host directory and run `./bootstrap.nu <owner>/<repo> [runner-name] [runner-labels]` (default label: `self-hosted-linux`). The script mints a transient registration token, builds and starts `nix-daemon` and the runner, and recreates the runner without `RUNNER_TOKEN` so no token persists on disk or in container environment variables. Pass `--re-register` to clear existing registration files in `runner-data` and register again without removing `nix-store` or `cargo-cache`.
 
-3. Pass the matching label to `linux-runner` in `nix.yml`, `node.yml`, and `rust.yml`.
+3. Pass the matching label to `linux-runner` on supported workflows.
 
    ```yaml
    nix:
@@ -175,7 +175,7 @@ It skips non-Renovate pull requests, fork pull requests, and branches whose `HEA
 
 ## Language jobs
 
-Use a language job for checks that the Nix job does not already cover, and list it in `CI Result`'s `needs`. `python.yml` requires `id-token: write` even with `coverage: false`, while `node.yml` and `rust.yml` need it only on public repositories. Use the same call pattern for Rust, or for a root Node package that only runs `test`.
+Use a language job for checks that the Nix job does not already cover, and list it in `CI Result`'s `needs`. `python.yml` requires `id-token: write` even with `coverage: false`, while `node.yml` and `rust.yml` need it only on public repositories. Use the same call pattern for Rust, or for a root Node package.
 
 Give native cold builds the full default GitHub job timeout and pass `--print-build-logs` the first time a job enters a dev shell. For Rust, build the shell before restoring the Cargo cache so progress stays visible during toolchain discovery.
 
@@ -206,7 +206,7 @@ Add `pythonpath = ["src"]` only for a `src` layout that uv does not install as a
 
 ### Node
 
-By default, [`node.yml`](../.github/workflows/node.yml) installs dependencies with `pnpm install --frozen-lockfile` and runs the `test` script in `package.json`, so `working-directory`, `dev-shell`, and `scripts` are optional for a root package. Pass `scripts` with whitespace- or newline-separated `package.json` script names to run multiple checks in order, such as `typecheck`, `lint`, `test`, and `build`. For a polyglot repository with a Node package in a subdirectory, pass `working-directory` and, when the Node toolchain lives in a separate shell, `dev-shell` as either a flake installable (`.#web`) or a bare dev shell attribute name (`web`, matching [`workers-deploy.yml`](../.github/workflows/workers-deploy.yml)).
+[`node.yml`](../.github/workflows/node.yml) installs dependencies with `pnpm install --frozen-lockfile` and runs the `test` script in `package.json`. For a Node package in a subdirectory, pass `directory` and, when the Node toolchain lives in a separate dev shell, pass its bare flake attribute name in `dev-shell`, matching [`workers-deploy.yml`](../.github/workflows/workers-deploy.yml).
 
 ```yaml
 node:
@@ -215,16 +215,11 @@ node:
     id-token: write
   uses: hakulab/devkit/.github/workflows/node.yml@v12
   with:
-    working-directory: web
-    dev-shell: .#web
-    scripts: |
-      typecheck
-      lint
-      test
-      build
+    directory: web
+    dev-shell: web
 ```
 
-On public repositories with `coverage` enabled, the workflow uploads `coverage/lcov.info` (or `<working-directory>/coverage/lcov.info` for a subdirectory) to Codecov. To upload Vitest coverage, add `@vitest/coverage-v8` to `devDependencies` and enable the `lcov` reporter in `vitest.config.ts`.
+On public repositories with `coverage` enabled, the workflow uploads `coverage/lcov.info` from the package directory to Codecov. To upload Vitest coverage, add `@vitest/coverage-v8` to `devDependencies` and enable the `lcov` reporter in `vitest.config.ts`.
 
 ```ts
 import { defineConfig } from 'vitest/config';
@@ -239,7 +234,7 @@ export default defineConfig({
 });
 ```
 
-Include `build` in `scripts` to verify that the build passes. Keep a separate project job when you need to pack, run a dry-run publish, or upload build artifacts for a later job.
+If the repository has a `build` script, add a job that runs `nix develop -c pnpm build`. For a published package, include a dry-run publish or pack step. Upload the output only if a later job consumes it.
 
 ### Rust
 

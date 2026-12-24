@@ -8,11 +8,13 @@ on:
         type: boolean
         default: true
       dev-shell:
-        description: >-
-          Flake dev shell installable or attribute name passed to `nix develop` (for example,
-          `.#web` or `web`)
+        description: Flake dev shell attribute providing Node and pnpm
         type: string
         default: ''
+      directory:
+        description: Directory containing the Node package
+        type: string
+        default: '.'
       linux-runner:
         description: Runner label for Linux jobs
         type: string
@@ -21,14 +23,6 @@ on:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
         default: 'never'
-      scripts:
-        description: Whitespace- or newline-separated package scripts to run in order
-        type: string
-        default: 'test'
-      working-directory:
-        description: Directory containing the Node package
-        type: string
-        default: '.'
 
 # Callers control permissions: grant `contents: read`, plus `id-token: write` on public repositories
 # for `niks3` cache pushes and Codecov OIDC.
@@ -37,6 +31,9 @@ jobs:
   node:
     name: Node Check (${{ matrix.os }})
     runs-on: ${{ matrix.os == 'macOS' && 'macos-latest' || inputs.linux-runner }}
+    env:
+      DEV_SHELL: ${{ inputs.dev-shell != '' && format('.#{0}', inputs.dev-shell) || '.' }}
+      DIRECTORY: ${{ inputs.directory }}
     strategy:
       fail-fast: false
       matrix:
@@ -65,47 +62,17 @@ jobs:
         uses: $/.github/actions/setup-nix
 
       - name: Install dependencies
-        env:
-          DEV_SHELL: ${{ inputs.dev-shell }}
-          WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
-          shell=${DEV_SHELL:-.}
-          [[ "$shell" == . || "$shell" == *[:#]* ]] || shell=".#$shell"
-          nix develop "$shell" \
+          nix develop "$DEV_SHELL" \
             --print-build-logs \
-            -c pnpm --dir "$WORKING_DIRECTORY" install --frozen-lockfile
+            -c pnpm --dir "$DIRECTORY" install --frozen-lockfile
 
-      - name: Run scripts
-        env:
-          DEV_SHELL: ${{ inputs.dev-shell }}
-          SCRIPTS: ${{ inputs.scripts }}
-          WORKING_DIRECTORY: ${{ inputs.working-directory }}
-        run: |
-          shell=${DEV_SHELL:-.}
-          [[ "$shell" == . || "$shell" == *[:#]* ]] || shell=".#$shell"
-          scripts=()
-          while IFS= read -r script; do
-            [[ -n "$script" ]] && scripts+=("$script")
-          done < <(tr '[:space:]' '\n' <<< "$SCRIPTS")
-          (( ${#scripts[@]} > 0 )) || exit 0
-          for script in "${scripts[@]}"; do
-            echo "::group::pnpm run $script"
-            rc=0
-            nix develop "$shell" \
-              -c pnpm --dir "$WORKING_DIRECTORY" run "$script" \
-              || rc=$?
-            echo "::endgroup::"
-            (( rc == 0 )) || exit "$rc"
-          done
+      - name: Run tests
+        run: nix develop "$DEV_SHELL" -c pnpm --dir "$DIRECTORY" test
 
       - name: Upload to Codecov
         if: ${{ inputs.coverage && github.event.repository.visibility == 'public' }}
         uses: codecov/codecov-action@v7
         with:
-          files: >-
-            ${{
-              inputs.working-directory == '.' &&
-              'coverage/lcov.info' ||
-              format('{0}/coverage/lcov.info', inputs.working-directory)
-            }}
+          files: ${{ inputs.directory }}/coverage/lcov.info
           use_oidc: true
