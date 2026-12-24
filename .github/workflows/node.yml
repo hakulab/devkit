@@ -7,21 +7,36 @@ on:
         description: Upload the `coverage/lcov.info` that the tests write to Codecov
         type: boolean
         default: true
+      dev-shell:
+        description: >-
+          Flake dev shell installable or attribute name passed to `nix develop` (for example,
+          `.#web` or `web`)
+        type: string
+        default: ''
+      linux-runner:
+        description: Runner label for Linux jobs
+        type: string
+        default: 'ubuntu-latest'
       macos:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
         default: 'never'
+      scripts:
+        description: Whitespace- or newline-separated package scripts to run in order
+        type: string
+        default: 'test'
+      working-directory:
+        description: Directory containing the Node package
+        type: string
+        default: '.'
 
-permissions:
-  contents: read
+# Callers control permissions: grant `contents: read`, plus `id-token: write` on public repositories
+# for `niks3` cache pushes and Codecov OIDC.
 
 jobs:
   node:
     name: Node Check (${{ matrix.os }})
-    runs-on: ${{ matrix.os == 'macOS' && 'macos-latest' || 'ubuntu-latest' }}
-    permissions:
-      contents: read
-      id-token: write
+    runs-on: ${{ matrix.os == 'macOS' && 'macos-latest' || inputs.linux-runner }}
     strategy:
       fail-fast: false
       matrix:
@@ -50,17 +65,47 @@ jobs:
         uses: $/.github/actions/setup-nix
 
       - name: Install dependencies
+        env:
+          DEV_SHELL: ${{ inputs.dev-shell }}
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
-          nix develop \
+          shell=${DEV_SHELL:-.}
+          [[ "$shell" == . || "$shell" == *[:#]* ]] || shell=".#$shell"
+          nix develop "$shell" \
             --print-build-logs \
-            -c pnpm install --frozen-lockfile
+            -c pnpm --dir "$WORKING_DIRECTORY" install --frozen-lockfile
 
-      - name: Run tests
-        run: nix develop -c pnpm test
+      - name: Run scripts
+        env:
+          DEV_SHELL: ${{ inputs.dev-shell }}
+          SCRIPTS: ${{ inputs.scripts }}
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        run: |
+          shell=${DEV_SHELL:-.}
+          [[ "$shell" == . || "$shell" == *[:#]* ]] || shell=".#$shell"
+          scripts=()
+          while IFS= read -r script; do
+            [[ -n "$script" ]] && scripts+=("$script")
+          done < <(tr '[:space:]' '\n' <<< "$SCRIPTS")
+          (( ${#scripts[@]} > 0 )) || exit 0
+          for script in "${scripts[@]}"; do
+            echo "::group::pnpm run $script"
+            rc=0
+            nix develop "$shell" \
+              -c pnpm --dir "$WORKING_DIRECTORY" run "$script" \
+              || rc=$?
+            echo "::endgroup::"
+            (( rc == 0 )) || exit "$rc"
+          done
 
       - name: Upload to Codecov
-        if: ${{ inputs.coverage }}
+        if: ${{ inputs.coverage && github.event.repository.visibility == 'public' }}
         uses: codecov/codecov-action@v7
         with:
-          files: coverage/lcov.info
+          files: >-
+            ${{
+              inputs.working-directory == '.' &&
+              'coverage/lcov.info' ||
+              format('{0}/coverage/lcov.info', inputs.working-directory)
+            }}
           use_oidc: true

@@ -12,6 +12,7 @@ doctoc
 dont
 dpkg
 endfor
+endgroup
 endmacro
 envrc
 eprintdoc

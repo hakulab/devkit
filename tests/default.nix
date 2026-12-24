@@ -20,6 +20,7 @@ in
 
   actions = import ./actions { inherit pkgs dk repo; };
   dprint-markdown = import ./dprint-markdown { inherit pkgs dk; };
+  node-tool = import ./node-tool { inherit pkgs dk; };
   rust-conventions = import ./rust-conventions { inherit pkgs dk; };
   skill-links = import ./skill-links { inherit pkgs skillSource; };
 }
