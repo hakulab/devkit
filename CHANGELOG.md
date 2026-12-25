@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.2.0] - 2026-12-25
+
+### Added
+
+- _(ci)_ `node.yml` accepts optional `linux-runner`, `directory`, and `dev-shell` inputs so callers can target custom or self-hosted Linux runners and test Node packages in subdirectories or separate flake dev shells. They default to `ubuntu-latest`, `.`, and the flake's default dev shell. ([#216](https://github.com/hakulab/devkit/pull/216))
+- _(ci)_ Consumers can deploy local self-hosted Linux runners using the Docker Compose template under `templates/self-hosted-runner/`, which pairs a shared `nix-daemon` with a minimal runner image (including `zstd` and `gh` from GitHub's apt repository) and a `bootstrap.nu` script that registers the runner with a transient token and supports `--re-register`. ([#212](https://github.com/hakulab/devkit/pull/212), [#214](https://github.com/hakulab/devkit/pull/214))
+
+### Changed
+
+- _(ci)_ `node.yml` now inherits caller permissions so non-public callers can omit `id-token: write`, while public callers continue to grant `id-token: write` for `niks3` cache pushes and Codecov OIDC. Codecov uploads from `directory` now run only on public repositories with `coverage` enabled. ([#216](https://github.com/hakulab/devkit/pull/216))
+
+### Fixed
+
+- _(dprint)_ `dprint-plugin-markdown` packages the pinned `0.29.0` WASM binary directly with `stdenvNoCC.mkDerivation`, keeping it in sync with `dprint.json` and fixing builds on `nixpkgs` revisions where `pkgs.dprint-plugins.dprint-plugin-markdown` switched to `buildRustPackage`. ([#218](https://github.com/hakulab/devkit/pull/218))
+
+[12.2.0]: https://github.com/hakulab/devkit/compare/v12.1.0...v12.2.0
+
 ## [12.1.0] - 2026-12-22
 
 ### Added
