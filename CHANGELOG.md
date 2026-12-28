@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.2.1] - 2026-12-28
+
+### Fixed
+
+- _(ci)_ `rust.yml` now runs `Swatinem/rust-cache` in the `rust` and `msrv` jobs only when `runner.environment == 'github-hosted'`, keeping Cargo dependency caching on GitHub-hosted runners while self-hosted runners skip it and use their local Cargo cache. Skipping the action prevents its post-job cleanup from deleting shared `$CARGO_HOME/registry/src/*` and breaking concurrent Cargo builds on sibling runners. ([#223](https://github.com/hakulab/devkit/pull/223))
+
+[12.2.1]: https://github.com/hakulab/devkit/compare/v12.2.0...v12.2.1
+
 ## [12.2.0] - 2026-12-25
 
 ### Added
