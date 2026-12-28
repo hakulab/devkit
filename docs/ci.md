@@ -282,7 +282,7 @@ in
 
 Because `cargo llvm-cov` skips doc tests, the coverage job runs them separately with `cargo test --locked --doc`. Pass `coverage: false` for a workspace without a library target, where that command would fail.
 
-On Linux, `rust.yml` runs workspace `cargo doc` by default and `cargo deny check` when `deny.toml` is present. Pass `all_features: true` to forward `--all-features` to the Cargo checks, and `msrv: true` to run the MSRV check in `devShells.msrv`.
+On Linux, `rust.yml` runs workspace `cargo doc` by default and `cargo deny check` when `deny.toml` is present. Pass `all_features: true` to forward `--all-features` to the Cargo checks, and `msrv: true` to run the MSRV check in `devShells.msrv`. On GitHub-hosted runners, `rust.yml` caches Cargo dependencies with `Swatinem/rust-cache`, while self-hosted runners skip it and rely on their local Cargo cache.
 
 ### Coverage
 

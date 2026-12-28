@@ -68,6 +68,7 @@ jobs:
             -c true
 
       - name: Cache dependencies
+        if: ${{ runner.environment == 'github-hosted' }}
         uses: Swatinem/rust-cache@v2
         with:
           cmd-format: nix develop -c {0}
@@ -152,6 +153,7 @@ jobs:
             -c true
 
       - name: Cache dependencies
+        if: ${{ runner.environment == 'github-hosted' }}
         uses: Swatinem/rust-cache@v2
         with:
           cmd-format: nix develop .#msrv -c {0}
