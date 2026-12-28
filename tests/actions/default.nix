@@ -22,7 +22,6 @@ dk.nuTests {
   src = ./.;
   runtimeInputs = map mkAction [
     "ci-result"
-    "publish-release"
     "tagged-ci"
   ];
 }
