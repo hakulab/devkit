@@ -150,15 +150,6 @@ Keep builds, packaging, and other project-specific steps in the repository's own
 
 Keep tool flags in the tool's configuration so contributors and CI can use the same command, with `--locked` and `--frozen-lockfile` on the command line. If the project supports Windows, add a native Windows job to `CI Result`'s `needs` because those runners cannot run Nix.
 
-In shell `run:` steps that invoke a tool through `nix develop`, keep single-token commands (such as `true` or `run-hooks`) on one line, and break multi-token commands onto the next line indented by two spaces after `nix develop [shell] [--print-build-logs] -c \` so the Nix wrapper and tool invocation stay visually distinct.
-
-```yaml
-- name: Run checks
-  run: |
-    nix develop --print-build-logs -c \
-      my-tool --locked
-```
-
 A check belongs in `nix flake check` only when it runs offline, uses dependencies that Nix supplies without a hash to maintain, and needs no build cache. A language build in the sandbox starts without its usual build cache, and if Renovate changes the fetched dependencies, their fixed-output hash needs updating. `dk.nuTests` meets these conditions for the [Nushell tests](nu-test.md), so Nushell needs no language job.
 
 Keep a published package in `checks` when Renovate maintains its fixed-output hash. The check catches stale hashes, so [refresh the hash on the Renovate pull request](renovate.md#refresh-nix-dependency-hashes) before merging.
