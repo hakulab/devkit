@@ -17,22 +17,9 @@ let
   # ------------------------------------------------------------------------------------------------
   # Locked tools
   # ------------------------------------------------------------------------------------------------
+  # cspell:ignore normalise
   normalizeDirectory =
-    dir:
-    if !builtins.isString dir then
-      throw "directory must be a repository-relative string path"
-    else if lib.hasPrefix "/" dir then
-      throw "directory must be relative to the repository root: ${dir}"
-    else
-      let
-        parts = builtins.filter (part: part != "" && part != ".") (lib.splitString "/" dir);
-      in
-      if lib.elem ".." parts then
-        throw "directory must not contain `..`: ${dir}"
-      else if parts == [ ] then
-        "."
-      else
-        lib.concatStringsSep "/" parts;
+    dir: lib.removePrefix "./" (lib.path.subpath.normalise (if dir == "" then "." else dir));
 
   normalizeToolSpec =
     spec:
