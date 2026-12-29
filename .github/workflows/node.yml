@@ -25,7 +25,7 @@ on:
         default: 'never'
       private-repos:
         description: >-
-          Comma- or whitespace-separated private `<owner>/<repo>` flake inputs sharing one owner
+          Comma- or newline-separated private flake input repository names under the current owner
         type: string
         default: ''
     secrets:
@@ -37,7 +37,7 @@ on:
         required: false
 
 # Callers control permissions: grant `contents: read`, plus `id-token: write` on public repositories
-# for `niks3` cache pushes and Codecov OIDC.
+# for `niks3` cache pushes when `private-repos` is unset and Codecov OIDC when `coverage` is true.
 
 jobs:
   node:
@@ -73,9 +73,9 @@ jobs:
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
         with:
-          private-repos: ${{ inputs.private-repos }}
-          app-id: ${{ secrets.CI_APP_ID }}
-          app-private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          private_repos: ${{ inputs.private-repos }}
+          app_id: ${{ secrets.CI_APP_ID }}
+          app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}
 
       - name: Install dependencies
         run: |

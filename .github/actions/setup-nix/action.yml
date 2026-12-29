@@ -4,16 +4,16 @@ description: Install Nix and configure the hakula niks3 binary cache
 inputs:
   extra_nix_config:
     description: Additional Nix configuration lines, appended after the action's defaults
-  private-repos:
+  private_repos:
     description: >-
-      Comma- or whitespace-separated private `<owner>/<repo>` flake inputs sharing one owner
+      Comma- or newline-separated private flake input repository names under the current owner
       (disables niks3)
     default: ''
-  app-id:
-    description: GitHub App client ID for private flake inputs (required when private-repos is set)
+  app_id:
+    description: GitHub App client ID for private flake inputs (required when private_repos is set)
     default: ''
-  app-private-key:
-    description: GitHub App private key paired with app-id (required when private-repos is set)
+  app_private_key:
+    description: GitHub App private key paired with app_id (required when private_repos is set)
     default: ''
 
 outputs:
@@ -27,25 +27,14 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Validate private repository auth
-      id: private-auth
-      if: ${{ inputs.private-repos != '' }}
-      shell: bash
-      env:
-        PRIVATE_REPOS: ${{ inputs.private-repos }}
-        APP_ID: ${{ inputs.app-id }}
-        APP_PRIVATE_KEY: ${{ inputs.app-private-key }}
-      run: bash "$GITHUB_ACTION_PATH/parse-private-repos.sh"
-
     - name: Create private flake input token
       id: private-token
-      if: ${{ inputs.private-repos != '' }}
+      if: ${{ inputs.private_repos != '' }}
       uses: actions/create-github-app-token@v3
       with:
-        client-id: ${{ inputs.app-id }}
-        private-key: ${{ inputs.app-private-key }}
-        owner: ${{ steps.private-auth.outputs.owner }}
-        repositories: ${{ steps.private-auth.outputs.repositories }}
+        client-id: ${{ inputs.app_id }}
+        private-key: ${{ inputs.app_private_key }}
+        repositories: ${{ inputs.private_repos }}
         permission-contents: read
 
     - name: Install Nix
@@ -60,17 +49,27 @@ runs:
           ${{ inputs.extra_nix_config }}
 
     - name: Configure private flake input access
-      if: ${{ inputs.private-repos != '' }}
+      if: ${{ inputs.private_repos != '' }}
       shell: bash
       env:
         PRIVATE_FLAKE_TOKEN: ${{ steps.private-token.outputs.token }}
-      run: bash "$GITHUB_ACTION_PATH/configure-private-access.sh"
+      run: |
+        # Set `access-tokens` in `NIX_CONFIG` to override `install-nix-action`'s `github.token`
+        # and apply on preinstalled self-hosted runners that skip `extra_nix_config`.
+        {
+          printf 'NIX_CONFIG<<NIX_CONFIG_EOF\n'
+          if [[ -n "${NIX_CONFIG:-}" ]]; then
+            printf '%s\n' "$NIX_CONFIG"
+          fi
+          printf 'access-tokens = github.com=%s\n' "$PRIVATE_FLAKE_TOKEN"
+          printf 'NIX_CONFIG_EOF\n'
+        } >>"$GITHUB_ENV"
 
     - name: Set up niks3
       id: niks3
       # Run only on public repositories without private flake inputs so private store paths are
       # never pushed to cache.hakula.xyz and those jobs do not request an OIDC token.
-      if: ${{ github.event.repository.visibility == 'public' && inputs.private-repos == '' }}
+      if: ${{ github.event.repository.visibility == 'public' && inputs.private_repos == '' }}
       # Also covers the action's post step, which pushes the job's builds.
       continue-on-error: true
       uses: Mic92/niks3-action@v1

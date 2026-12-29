@@ -2,22 +2,9 @@ name: Nix Cache
 
 on:
   workflow_call:
-    inputs:
-      private-repos:
-        description: >-
-          Comma- or whitespace-separated private `<owner>/<repo>` flake inputs sharing one owner
-        type: string
-        default: ''
-    secrets:
-      CI_APP_ID:
-        description: GitHub App client ID used to mint a read-only token for private flake inputs
-        required: false
-      CI_APP_PRIVATE_KEY:
-        description: GitHub App private key paired with CI_APP_ID
-        required: false
 
 # Callers control permissions: grant `contents: read`, plus `id-token: write` on public repositories
-# without `private-repos` for `niks3` cache pushes and pins.
+# for `niks3` cache pushes and pins.
 
 jobs:
   pin:
@@ -44,13 +31,9 @@ jobs:
       - name: Set up Nix
         id: nix
         uses: $/.github/actions/setup-nix
-        with:
-          private-repos: ${{ inputs.private-repos }}
-          app-id: ${{ secrets.CI_APP_ID }}
-          app-private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
 
       - name: Build and pin package
-        if: ${{ github.event.repository.visibility == 'public' && inputs.private-repos == '' }}
+        if: ${{ github.event.repository.visibility == 'public' }}
         uses: $/.github/actions/niks3-pin
         with:
           pins: '{"${{ env.PIN_NAME }}": ".#default.out"}'
@@ -58,7 +41,7 @@ jobs:
           auth_token_script: ${{ steps.nix.outputs.niks3_auth_token_script }}
 
       - name: Build package
-        if: ${{ github.event.repository.visibility != 'public' || inputs.private-repos != '' }}
+        if: ${{ github.event.repository.visibility != 'public' }}
         run: |
           nix build .#default.out \
             --no-link \

@@ -13,7 +13,7 @@ on:
         default: 'never'
       private-repos:
         description: >-
-          Comma- or whitespace-separated private `<owner>/<repo>` flake inputs sharing one owner
+          Comma- or newline-separated private flake input repository names under the current owner
         type: string
         default: ''
       sparse-checkout:
@@ -71,9 +71,9 @@ jobs:
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
         with:
-          private-repos: ${{ inputs.private-repos }}
-          app-id: ${{ secrets.CI_APP_ID }}
-          app-private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          private_repos: ${{ inputs.private-repos }}
+          app_id: ${{ secrets.CI_APP_ID }}
+          app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}
 
       - name: Update Nix
         uses: $/.github/actions/nix-update
@@ -123,9 +123,9 @@ jobs:
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
         with:
-          private-repos: ${{ inputs.private-repos }}
-          app-id: ${{ secrets.CI_APP_ID }}
-          app-private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+          private_repos: ${{ inputs.private-repos }}
+          app_id: ${{ secrets.CI_APP_ID }}
+          app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}
 
       - name: Run flake check
         run: |

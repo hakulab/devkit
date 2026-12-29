@@ -84,7 +84,6 @@ testdata
 testlib
 testpaths
 toplevel
-urandom
 venv
 wakatime
 worktree
