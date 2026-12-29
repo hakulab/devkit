@@ -64,9 +64,7 @@ jobs:
       - name: Run tests
         run: |
           nix develop "$DEV_SHELL" --print-build-logs -c \
-            uv \
-              --directory "$DIRECTORY" \
-              run --locked pytest
+            uv --directory "$DIRECTORY" run --locked pytest
 
       - name: Upload to Codecov
         if: ${{ inputs.coverage && github.event.repository.visibility == 'public' }}

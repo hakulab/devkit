@@ -150,7 +150,7 @@ Keep builds, packaging, and other project-specific steps in the repository's own
 
 Keep tool flags in the tool's configuration so contributors and CI can use the same command, with `--locked` and `--frozen-lockfile` on the command line. If the project supports Windows, add a native Windows job to `CI Result`'s `needs` because those runners cannot run Nix.
 
-In shell `run:` steps that invoke a tool through `nix develop`, put `nix develop [shell] [--print-build-logs] -c \` on the first line and indent the inner command by two spaces on the next line so the Nix wrapper and tool invocation stay visually distinct.
+In shell `run:` steps that invoke a tool through `nix develop`, keep single-token commands (such as `true` or `run-hooks`) on one line, and break multi-token commands onto the next line indented by two spaces after `nix develop [shell] [--print-build-logs] -c \` so the Nix wrapper and tool invocation stay visually distinct.
 
 ```yaml
 - name: Run checks

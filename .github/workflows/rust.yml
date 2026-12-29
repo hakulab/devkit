@@ -62,9 +62,7 @@ jobs:
         uses: $/.github/actions/setup-nix
 
       - name: Build dev shell
-        run: |
-          nix develop --print-build-logs -c \
-            true
+        run: nix develop --print-build-logs -c true
 
       - name: Cache dependencies
         if: ${{ runner.environment == 'github-hosted' }}
@@ -152,9 +150,7 @@ jobs:
         uses: $/.github/actions/setup-nix
 
       - name: Build dev shell
-        run: |
-          nix develop .#msrv --print-build-logs -c \
-            true
+        run: nix develop .#msrv --print-build-logs -c true
 
       - name: Cache dependencies
         if: ${{ runner.environment == 'github-hosted' }}
