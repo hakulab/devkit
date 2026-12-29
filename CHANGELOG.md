@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.4.0] - 2026-12-29
+
+### Added
+
+- _(hooks)_ `hooks.eslint.settings.directory` (defaulting to `"."`) runs ESLint in whole-project mode against `"."` inside a repository-relative subdirectory using `pnpm --dir` while scoping `files` to that directory, and keeps root file-argument invocations unchanged when `"."`. `hooks.tsc.settings.build` (defaulting to `false`) switches `tsc` from `--noEmit` to `-b` for TypeScript project-reference configurations. ([#231](https://github.com/hakulab/devkit/pull/231))
+
+### Fixed
+
+- _(hooks)_ `directoryFiles` now wraps patterns in a non-capturing group `(?:...)` so the `^<dir>/.*` prefix applies to every alternation branch in custom `settings.extensions` patterns. ([#231](https://github.com/hakulab/devkit/pull/231))
+
+[12.4.0]: https://github.com/hakulab/devkit/compare/v12.3.0...v12.4.0
+
 ## [12.3.0] - 2026-12-29
 
 ### Added
