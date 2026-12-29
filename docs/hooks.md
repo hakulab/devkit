@@ -78,6 +78,26 @@ The dprint hook formats tracked Markdown even when it matches Git ignore rules. 
 
 Copy the shared [`.editorconfig`](../.editorconfig) for native discovery. Keep its Markdown exception for two-space hard line breaks. Use `hooks.editorconfig-checker.excludes` for binary payloads the checker treats as text.
 
+### Lint and type-check JavaScript and TypeScript
+
+For a JavaScript or TypeScript project in a subdirectory, set `hooks.eslint.settings.directory` or `hooks.tsc.settings.directory` to its repository-relative path so devkit installs and runs `pnpm` in that directory and scopes each hook's `files` match to it. When `hooks.eslint.settings.directory` is non-root, ESLint runs in whole-project mode (`pass_filenames = false`) against `"."`. For TypeScript projects using project references, set `hooks.tsc.settings.build = true` to run `tsc -b` with `tsconfig.json`.
+
+```nix
+hooks = {
+  eslint = {
+    enable = true;
+    settings.directory = "<dir>";
+  };
+  tsc = {
+    enable = true;
+    settings = {
+      build = true;
+      directory = "<dir>";
+    };
+  };
+};
+```
+
 ### Check Nushell files
 
 Set `hooks.nu-check.settings.libDirs` to any module directories that scripts `use` by name, as [Share modules](nushell.md#share-modules) describes.
@@ -134,7 +154,7 @@ Start the repository's `.envrc` with a shell directive so shellcheck can lint it
 
 ESLint and TypeScript use `pnpm-lock.yaml`, and mypy uses `uv.lock`. For hooks that need project dependencies, set the package via `dk.nodeTool` or `dk.uvTool`. Include the matching toolchain in the dev shell to use the same runtime versions interactively.
 
-For a project in a subdirectory, set `hooks.mypy.settings.directory` or `hooks.tsc.settings.directory` to its repository-relative path. Both whole-project hooks (`pass_filenames = false`) pass `--directory` to `uv` or `--dir` to `pnpm` for dependency installation and execution while scoping `files` to that subdirectory. For a custom whole-project hook, `dk.uvTool` and `dk.nodeTool` accept either a command string or an attribute set with `command` and `directory`.
+For a project in a subdirectory, set `hooks.eslint.settings.directory`, `hooks.mypy.settings.directory`, or `hooks.tsc.settings.directory` to its repository-relative path. In subdirectory mode, these hooks run with `pass_filenames = false`, passing `--directory` to `uv` or `--dir` to `pnpm` for dependency installation and execution while scoping `files` to that subdirectory. For a custom whole-project hook, `dk.uvTool` and `dk.nodeTool` accept either a command string or an attribute set with `command` and `directory`.
 
 ```nix
 dk.uvTool {

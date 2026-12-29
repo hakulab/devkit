@@ -11,6 +11,7 @@
   dprint,
   dprintConfig,
   nodeTool,
+  normalizeDirectory,
   nu-check,
   nuCheckEntry,
   ruff,
@@ -129,15 +130,26 @@ in
     # ----------------------------------------------------------------------------------------------
     # JavaScript / TypeScript
     # ----------------------------------------------------------------------------------------------
-    eslint = {
-      package = nodeTool "eslint";
-      args = [
-        "--no-warn-ignored"
-        "--max-warnings=0"
-      ];
-      require_serial = true;
-      settings.extensions = "\\.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$";
-    };
+    eslint =
+      let
+        inherit (config.hooks.eslint.settings) directory extensions;
+        isSubdir = normalizeDirectory directory != ".";
+      in
+      {
+        package = nodeTool {
+          command = "eslint";
+          inherit directory;
+        };
+        args = [
+          "--no-warn-ignored"
+          "--max-warnings=0"
+        ]
+        ++ lib.optionals isSubdir [ "." ];
+        files = directoryFiles directory extensions;
+        pass_filenames = !isSubdir;
+        require_serial = true;
+        settings.extensions = "\\.(js|jsx|mjs|cjs|ts|tsx|mts|cts)$";
+      };
 
     tsc = {
       package = nodeTool {
@@ -145,9 +157,7 @@ in
         directory = config.hooks.tsc.settings.directory;
       };
       entry = lib.getExe config.hooks.tsc.package;
-      args = [
-        "--noEmit"
-      ];
+      args = if config.hooks.tsc.settings.build then [ "-b" ] else [ "--noEmit" ];
       files = directoryFiles config.hooks.tsc.settings.directory "\\.(ts|tsx|mts|cts)$";
       pass_filenames = false;
     };

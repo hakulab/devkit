@@ -44,6 +44,7 @@ let
       dprint
       dprintConfig
       nodeTool
+      normalizeDirectory
       nu-check
       nuCheckEntry
       ruff
