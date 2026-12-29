@@ -23,6 +23,22 @@ on:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
         default: 'never'
+      mypy:
+        description: Type-check the project with `uv run --locked mypy` using `[tool.mypy]`
+        type: boolean
+        default: true
+      private-repos:
+        description: >-
+          Comma- or whitespace-separated private `<owner>/<repo>` flake inputs sharing one owner
+        type: string
+        default: ''
+    secrets:
+      CI_APP_ID:
+        description: GitHub App client ID used to mint a read-only token for private flake inputs
+        required: false
+      CI_APP_PRIVATE_KEY:
+        description: GitHub App private key paired with CI_APP_ID
+        required: false
 
 # Callers control permissions: grant `contents: read`, plus `id-token: write` on public repositories
 # for `niks3` cache pushes and Codecov OIDC.
@@ -60,6 +76,16 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
+        with:
+          private-repos: ${{ inputs.private-repos }}
+          app-id: ${{ secrets.CI_APP_ID }}
+          app-private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+
+      - name: Run mypy
+        if: ${{ inputs.mypy }}
+        run: |
+          nix develop "$DEV_SHELL" --print-build-logs -c \
+            uv --directory "$DIRECTORY" run --locked mypy
 
       - name: Run tests
         run: |

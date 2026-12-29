@@ -2,11 +2,24 @@ name: Release
 
 on:
   workflow_call:
+    inputs:
+      private-repos:
+        description: >-
+          Comma- or whitespace-separated private `<owner>/<repo>` flake inputs sharing one owner
+        type: string
+        default: ''
+    secrets:
+      CI_APP_ID:
+        description: GitHub App client ID used to mint a read-only token for private flake inputs
+        required: false
+      CI_APP_PRIVATE_KEY:
+        description: GitHub App private key paired with CI_APP_ID
+        required: false
 
 # Callers control permissions: grant `actions: read` and `contents: write`, plus `id-token: write`
-# on public repositories for `niks3` cache pushes and pins. `tagged-ci` and `publish` narrow their
-# own permissions, while `nix-cache` inherits the caller's permissions so non-public callers can
-# omit `id-token: write`.
+# on public repositories without `private-repos` for `niks3` cache pushes and pins. `tagged-ci` and
+# `publish` narrow their own permissions, while `nix-cache` inherits the caller's permissions so
+# non-public callers and callers using `private-repos` can omit `id-token: write`.
 
 jobs:
   tagged-ci:
@@ -25,6 +38,10 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
+        with:
+          private-repos: ${{ inputs.private-repos }}
+          app-id: ${{ secrets.CI_APP_ID }}
+          app-private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
 
       - name: Check the package version
         run: |
@@ -48,6 +65,11 @@ jobs:
   nix-cache:
     needs: tagged-ci
     uses: $/.github/workflows/nix-cache.yml
+    with:
+      private-repos: ${{ inputs.private-repos }}
+    secrets:
+      CI_APP_ID: ${{ secrets.CI_APP_ID }}
+      CI_APP_PRIVATE_KEY: ${{ secrets.CI_APP_PRIVATE_KEY }}
 
   publish:
     name: Publish GitHub Release

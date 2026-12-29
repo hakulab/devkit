@@ -53,7 +53,7 @@ When adding checks, keep these settings on the gate required by the [branch rule
 | Job                                                         | Scope                                               | Guide                                                            |
 | ----------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------- |
 | [Nix](../.github/workflows/nix.yml)                         | Flake checks, hooks, and Renovate Nix updates       | [Nix checks](#run-nix-checks), [Nix hashes](#refresh-nix-hashes) |
-| [Python](../.github/workflows/python.yml)                   | Python tests and coverage                           | [Python](#python)                                                |
+| [Python](../.github/workflows/python.yml)                   | Python type checks, tests, and coverage             | [Python](#python)                                                |
 | [Node](../.github/workflows/node.yml)                       | Node tests and coverage                             | [Node](#node)                                                    |
 | [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, docs, dependencies, and MSRV | [Rust](#rust)                                                    |
 | [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment        | [Workers](#deploy-a-cloudflare-worker)                           |
@@ -64,7 +64,8 @@ When adding checks, keep these settings on the gate required by the [branch rule
 
 ### Shared permissions and inputs
 
-- **Permissions**: `nix.yml`, [`nix-cache.yml`](../.github/workflows/nix-cache.yml), `python.yml`, `node.yml`, and `rust.yml` inherit caller permissions without narrowing them. Grant `contents: read` on private repositories, and add `id-token: write` on public repositories for `niks3` cache pushes and Codecov OIDC.
+- **Permissions**: `nix.yml`, [`nix-cache.yml`](../.github/workflows/nix-cache.yml), `python.yml`, `node.yml`, `rust.yml`, and `workers-deploy.yml` inherit caller permissions without narrowing them. Grant `contents: read` on private repositories. On public repositories, add `id-token: write` for `niks3` cache pushes when `private-repos` is unset and for Codecov OIDC on language workflows when `coverage` is enabled.
+- **Private flake inputs (`private-repos`)**: `nix.yml`, `nix-cache.yml`, [`release.yml`](../.github/workflows/release.yml), `python.yml`, `node.yml`, `rust.yml`, and the Workers workflows accept comma- or whitespace-separated `<owner>/<repo>` entries sharing one owner, and [`setup-nix`](../.github/actions/setup-nix/action.yml) accepts the same input with `app-id` and `app-private-key`. List every private flake input, including transitive ones in `flake.lock`. Pass `CI_APP_ID` and `CI_APP_PRIVATE_KEY` via `secrets: inherit` or explicit forwarding for a GitHub App installed on those repositories with at least `contents: read`, and on the calling repository with `contents: write` when `nix.yml` also runs Renovate updates. When `private-repos` is set, `setup-nix` mints a short-lived read-only token scoped to those repositories for Nix on both GitHub-hosted and self-hosted runners and disables `niks3` cache pushes and OIDC for that job.
 - **Platforms (`macos`, `linux-runner`)**: Nix and language workflows accept `macos` (`never` by default, `non-pr` on non-PR events, or `always` on every event) and `linux-runner` (default `ubuntu-latest`, applied to all Linux jobs including Nix update and MSRV). Even with `macos: never`, Linux `nix.yml` runs `nix flake check --all-systems`, so omit packages from systems their `meta.platforms` excludes.
 - **Subdirectory and shell (`directory`, `dev-shell`)**: `python.yml`, `node.yml`, and the Workers workflows accept `directory` for subdirectory projects and a bare flake attribute name in `dev-shell` for a dedicated toolchain shell.
 - **Checkout and disk space (`nix.yml`, `rust.yml`)**: On GitHub-hosted Linux runners, `nix.yml` and `rust.yml` run [`free-disk-space`](../.github/actions/free-disk-space/action.yml), so supply any [removed preinstalled tools](../.github/actions/free-disk-space/free-disk-space.sh) through Nix. On `nix.yml`, `sparse-checkout` uses non-cone patterns (`/*` followed by `!/payload/`), local checkouts should apply the same exclusions to keep large tracked payloads out of the world-readable Nix store, and `submodules: true` checks out first-level submodules. Shared checkouts discard Git credentials, so authenticated Git steps must supply their own.
@@ -79,9 +80,9 @@ Use [`templates/self-hosted-runner`](../templates/self-hosted-runner/) to run a 
 
 ### Cache and pin store paths
 
-`setup-nix` configures `https://cache.hakula.xyz` for public reads across all Nix and language jobs. On public repositories with `id-token: write`, it pushes default-branch builds to `https://niks3.hakula.xyz` via OIDC. Non-public repositories keep read-only substitution, and `nix-cache.yml` builds `.#default.out` on both platforms without pinning.
+`setup-nix` configures `https://cache.hakula.xyz` for public reads across all Nix and language jobs. On public repositories with `id-token: write`, it pushes default-branch builds to `https://niks3.hakula.xyz` via OIDC. Non-public repositories and jobs with `private-repos` keep read-only substitution without `niks3` OIDC or pushes, and `nix-cache.yml` builds `.#default.out` on both platforms without pinning.
 
-To preserve a flake output across cache garbage collection, pin it from a checkout that contains it, checking the current branch head first if builds can finish out of order. On public repositories, grant `id-token: write` and pass `setup-nix` outputs to [`niks3-pin`](../.github/actions/niks3-pin/action.yml).
+To preserve a flake output across cache garbage collection, pin it from a checkout that contains it, checking the current branch head first if builds can finish out of order. On public repositories without `private-repos`, grant `id-token: write` and pass `setup-nix` outputs to [`niks3-pin`](../.github/actions/niks3-pin/action.yml).
 
 ```yaml
 - name: Set up Nix
@@ -121,11 +122,14 @@ Call a language workflow for checks that `nix.yml` does not cover, using the [sh
 
 ### Python
 
-[`python.yml`](../.github/workflows/python.yml) runs `uv run --locked pytest` and uploads `coverage.xml` on public repositories when `coverage` is enabled. Configure the [uv interpreter](hooks.md#declare-uv), add `pytest-cov` to `dev`, and name the measured package in `source` so `--cov` covers unimported modules and excludes unrelated packages on `PYTHONPATH`.
+[`python.yml`](../.github/workflows/python.yml) runs `uv run --locked mypy` (pass `mypy: false` to opt out) and `uv run --locked pytest`, uploading `coverage.xml` on public repositories when `coverage` is enabled. Configure the [uv interpreter](hooks.md#declare-uv), add `mypy` and `pytest-cov` to `dev`, list the checked paths in `[tool.mypy]` as in [Type-check Python](hooks.md#type-check-python), and name the measured package in `source` so `--cov` covers unimported modules and excludes unrelated packages on `PYTHONPATH`.
 
 ```toml
 [tool.coverage.run]
 source = ["<package>"]
+
+[tool.mypy]
+files = ["<package>", "tests"]
 
 [tool.pytest]
 minversion = "9.0"
@@ -209,7 +213,7 @@ codecov:
 
 ## Deploy a Cloudflare Worker
 
-Call [`workers-deploy.yml`](../.github/workflows/workers-deploy.yml) on default-branch pushes or manual dispatches with `id-token: write`, `CLOUDFLARE_API_TOKEN`, and optional `CLOUDFLARE_ACCOUNT_ID` when Wrangler's configuration omits `account_id`. Keep Worker-specific Wrangler flags in the package's `deploy` script (see the workflow file for optional inputs).
+Call [`workers-deploy.yml`](../.github/workflows/workers-deploy.yml) on default-branch pushes or manual dispatches, granting `contents: read` (plus `id-token: write` on public repositories without `private-repos`) and passing `CLOUDFLARE_API_TOKEN` and optional `CLOUDFLARE_ACCOUNT_ID` when Wrangler's configuration omits `account_id`. Keep Worker-specific Wrangler flags in the package's `deploy` script (see the workflow file for optional inputs).
 
 For custom build or deployment policies calling the [`workers` action](../.github/actions/workers/action.yml) directly, check out `${{ github.sha }}`, set up Nix, install dependencies (via `install: 'true'` or a prior frozen `pnpm install`), download any commit artifact, set `CLOUDFLARE_API_TOKEN` (and `CLOUDFLARE_ACCOUNT_ID` if needed), restrict jobs to deployable branches, and use a per-Worker, per-environment `queue: max` concurrency group.
 

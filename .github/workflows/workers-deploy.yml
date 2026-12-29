@@ -19,6 +19,11 @@ on:
         description: Concurrency group name for serializing deployments
         type: string
         default: 'workers-production'
+      private-repos:
+        description: >-
+          Comma- or whitespace-separated private `<owner>/<repo>` flake inputs sharing one owner
+        type: string
+        default: ''
     secrets:
       CLOUDFLARE_API_TOKEN:
         description: Cloudflare API token for the Worker deployment
@@ -26,10 +31,15 @@ on:
       CLOUDFLARE_ACCOUNT_ID:
         description: Cloudflare account that owns the Worker if Wrangler omits account_id
         required: false
+      CI_APP_ID:
+        description: GitHub App client ID used to mint a read-only token for private flake inputs
+        required: false
+      CI_APP_PRIVATE_KEY:
+        description: GitHub App private key paired with CI_APP_ID
+        required: false
 
-permissions:
-  contents: read
-  id-token: write
+# Callers control permissions: grant `contents: read`, plus `id-token: write` on public repositories
+# without `private-repos` for `niks3` cache pushes.
 
 jobs:
   deploy:
@@ -51,6 +61,10 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
+        with:
+          private-repos: ${{ inputs.private-repos }}
+          app-id: ${{ secrets.CI_APP_ID }}
+          app-private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
 
       - name: Download artifact
         if: ${{ inputs.artifact-name != '' }}

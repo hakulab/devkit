@@ -4,6 +4,17 @@ description: Install Nix and configure the hakula niks3 binary cache
 inputs:
   extra_nix_config:
     description: Additional Nix configuration lines, appended after the action's defaults
+  private-repos:
+    description: >-
+      Comma- or whitespace-separated private `<owner>/<repo>` flake inputs sharing one owner
+      (disables niks3)
+    default: ''
+  app-id:
+    description: GitHub App client ID for private flake inputs (required when private-repos is set)
+    default: ''
+  app-private-key:
+    description: GitHub App private key paired with app-id (required when private-repos is set)
+    default: ''
 
 outputs:
   niks3_binary_dir:
@@ -16,6 +27,27 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Validate private repository auth
+      id: private-auth
+      if: ${{ inputs.private-repos != '' }}
+      shell: bash
+      env:
+        PRIVATE_REPOS: ${{ inputs.private-repos }}
+        APP_ID: ${{ inputs.app-id }}
+        APP_PRIVATE_KEY: ${{ inputs.app-private-key }}
+      run: bash "$GITHUB_ACTION_PATH/parse-private-repos.sh"
+
+    - name: Create private flake input token
+      id: private-token
+      if: ${{ inputs.private-repos != '' }}
+      uses: actions/create-github-app-token@v3
+      with:
+        client-id: ${{ inputs.app-id }}
+        private-key: ${{ inputs.app-private-key }}
+        owner: ${{ steps.private-auth.outputs.owner }}
+        repositories: ${{ steps.private-auth.outputs.repositories }}
+        permission-contents: read
+
     - name: Install Nix
       uses: cachix/install-nix-action@v32
       with:
@@ -27,11 +59,18 @@ runs:
           fallback = true
           ${{ inputs.extra_nix_config }}
 
+    - name: Configure private flake input access
+      if: ${{ inputs.private-repos != '' }}
+      shell: bash
+      env:
+        PRIVATE_FLAKE_TOKEN: ${{ steps.private-token.outputs.token }}
+      run: bash "$GITHUB_ACTION_PATH/configure-private-access.sh"
+
     - name: Set up niks3
       id: niks3
-      # Run only on public repositories so private store paths are never pushed to
-      # cache.hakula.xyz and private jobs do not request an OIDC token.
-      if: ${{ github.event.repository.visibility == 'public' }}
+      # Run only on public repositories without private flake inputs so private store paths are
+      # never pushed to cache.hakula.xyz and those jobs do not request an OIDC token.
+      if: ${{ github.event.repository.visibility == 'public' && inputs.private-repos == '' }}
       # Also covers the action's post step, which pushes the job's builds.
       continue-on-error: true
       uses: Mic92/niks3-action@v1
