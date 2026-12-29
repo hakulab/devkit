@@ -53,7 +53,7 @@ When adding checks, keep these settings on the gate required by the [branch rule
 | Job                                                         | Scope                                               | Guide                                                            |
 | ----------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------- |
 | [Nix](../.github/workflows/nix.yml)                         | Flake checks, hooks, and Renovate Nix updates       | [Nix checks](#run-nix-checks), [Nix hashes](#refresh-nix-hashes) |
-| [Python](../.github/workflows/python.yml)                   | Python type checks, tests, and coverage             | [Python](#python)                                                |
+| [Python](../.github/workflows/python.yml)                   | Python tests and coverage                           | [Python](#python)                                                |
 | [Node](../.github/workflows/node.yml)                       | Node tests and coverage                             | [Node](#node)                                                    |
 | [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, docs, dependencies, and MSRV | [Rust](#rust)                                                    |
 | [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment        | [Workers](#deploy-a-cloudflare-worker)                           |
@@ -122,14 +122,11 @@ Call a language workflow for checks that `nix.yml` does not cover, using the [sh
 
 ### Python
 
-[`python.yml`](../.github/workflows/python.yml) runs `uv run --locked mypy` (pass `mypy: false` to opt out) and `uv run --locked pytest`, uploading `coverage.xml` on public repositories when `coverage` is enabled. Configure the [uv interpreter](hooks.md#declare-uv), add `mypy` and `pytest-cov` to `dev`, list the checked paths in `[tool.mypy]` (shared with the [`mypy` hook](hooks.md#type-check-python)), and name the measured package in `source` so `--cov` covers unimported modules and excludes unrelated packages on `PYTHONPATH`.
+[`python.yml`](../.github/workflows/python.yml) runs `uv run --locked pytest`, uploading `coverage.xml` on public repositories when `coverage` is enabled. Configure the [uv interpreter](hooks.md#declare-uv), add `pytest-cov` to `dev`, and name the measured package in `source` so `--cov` covers unimported modules and excludes unrelated packages on `PYTHONPATH`.
 
 ```toml
 [tool.coverage.run]
 source = ["<package>"]
-
-[tool.mypy]
-files = ["<package>", "tests"]
 
 [tool.pytest]
 minversion = "9.0"

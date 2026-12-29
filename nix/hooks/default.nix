@@ -9,6 +9,7 @@
   dprint,
   dprintConfig,
   nodeTool,
+  normalizeDirectory,
   nu-check,
   ruff,
   uvTool,
@@ -26,7 +27,12 @@ let
   # ------------------------------------------------------------------------------------------------
   # Hook modules
   # ------------------------------------------------------------------------------------------------
-  inherit (import ./options.nix { inherit lib; }) configEntry hookOptions nuCheckEntry;
+  inherit (import ./options.nix { inherit lib normalizeDirectory; })
+    configEntry
+    directoryFiles
+    hookOptions
+    nuCheckEntry
+    ;
 
   baseline = import ./baseline.nix {
     inherit
@@ -34,6 +40,7 @@ let
       repo
       src
       configEntry
+      directoryFiles
       dprint
       dprintConfig
       nodeTool

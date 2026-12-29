@@ -17,13 +17,75 @@ let
   # ------------------------------------------------------------------------------------------------
   # Locked tools
   # ------------------------------------------------------------------------------------------------
+  normalizeDirectory =
+    dir:
+    if !builtins.isString dir then
+      throw "directory must be a repository-relative string path"
+    else if lib.hasPrefix "/" dir then
+      throw "directory must be relative to the repository root: ${dir}"
+    else
+      let
+        parts = builtins.filter (part: part != "" && part != ".") (lib.splitString "/" dir);
+      in
+      if lib.elem ".." parts then
+        throw "directory must not contain `..`: ${dir}"
+      else if parts == [ ] then
+        "."
+      else
+        lib.concatStringsSep "/" parts;
+
+  normalizeToolSpec =
+    spec:
+    if builtins.isString spec then
+      {
+        command = spec;
+        directory = ".";
+      }
+    else
+      (
+        {
+          command,
+          directory ? ".",
+        }:
+        {
+          inherit command directory;
+        }
+      )
+        spec;
+
   lockedTool =
-    runtimeInputs: runner: prepare: command:
+    {
+      runtimeInputs,
+      program,
+      directoryFlag,
+      runArgs,
+      prepareName,
+      prepareArgs,
+    }:
+    spec:
+    let
+      parsed = normalizeToolSpec spec;
+      command =
+        if builtins.isString parsed.command && parsed.command != "" then
+          parsed.command
+        else
+          throw "lockedTool: `command` must be a non-empty string";
+      dir = normalizeDirectory parsed.directory;
+      dirArgs = lib.optionals (dir != ".") [
+        directoryFlag
+        dir
+      ];
+      execArgs = args: lib.escapeShellArgs ([ program ] ++ dirArgs ++ args);
+    in
     pkgs.writeShellApplication {
       name = command;
-      text = "exec ${runner} ${command} \"$@\"";
+      text = "exec ${execArgs (runArgs ++ [ command ])} \"$@\"";
       inherit runtimeInputs;
-      passthru.prepare = pkgs.writeShellApplication (prepare // { inherit runtimeInputs; });
+      passthru.prepare = pkgs.writeShellApplication {
+        name = prepareName;
+        text = "exec ${execArgs prepareArgs}";
+        inherit runtimeInputs;
+      };
     };
 
   nodeToolchain = {
@@ -31,18 +93,35 @@ let
     pnpm = pkgs.pnpm_12;
   };
 
-  nodeTool = lockedTool (builtins.attrValues nodeToolchain) "pnpm exec" {
-    name = "pnpm-install";
-    text = "exec pnpm install --frozen-lockfile";
+  nodeTool = lockedTool {
+    runtimeInputs = builtins.attrValues nodeToolchain;
+    program = "pnpm";
+    directoryFlag = "--dir";
+    runArgs = [ "exec" ];
+    prepareName = "pnpm-install";
+    prepareArgs = [
+      "install"
+      "--frozen-lockfile"
+    ];
   };
 
   uvToolchain = {
     inherit uv;
   };
 
-  uvTool = lockedTool (builtins.attrValues uvToolchain) "uv run --locked" {
-    name = "uv-sync";
-    text = "exec uv sync --locked";
+  uvTool = lockedTool {
+    runtimeInputs = builtins.attrValues uvToolchain;
+    program = "uv";
+    directoryFlag = "--directory";
+    runArgs = [
+      "run"
+      "--locked"
+    ];
+    prepareName = "uv-sync";
+    prepareArgs = [
+      "sync"
+      "--locked"
+    ];
   };
 
   # ------------------------------------------------------------------------------------------------
@@ -92,6 +171,7 @@ let
       dprint
       dprintConfig
       nodeTool
+      normalizeDirectory
       nu-check
       ruff
       uvTool

@@ -23,10 +23,6 @@ on:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
         default: 'never'
-      mypy:
-        description: Type-check the project with `uv run --locked mypy` using `[tool.mypy]`
-        type: boolean
-        default: true
       private-repos:
         description: >-
           Comma- or newline-separated private flake input repository names under the current owner
@@ -80,12 +76,6 @@ jobs:
           private_repos: ${{ inputs.private-repos }}
           app_id: ${{ secrets.CI_APP_ID }}
           app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}
-
-      - name: Run mypy
-        if: ${{ inputs.mypy }}
-        run: |
-          nix develop "$DEV_SHELL" --print-build-logs -c \
-            uv --directory "$DIRECTORY" run --locked mypy
 
       - name: Run tests
         run: |

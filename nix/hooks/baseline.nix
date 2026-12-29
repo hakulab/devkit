@@ -7,6 +7,7 @@
   repo,
   src,
   configEntry,
+  directoryFiles,
   dprint,
   dprintConfig,
   nodeTool,
@@ -139,12 +140,15 @@ in
     };
 
     tsc = {
-      package = nodeTool "tsc";
+      package = nodeTool {
+        command = "tsc";
+        directory = config.hooks.tsc.settings.directory;
+      };
       entry = lib.getExe config.hooks.tsc.package;
       args = [
         "--noEmit"
       ];
-      files = "\\.(ts|tsx|mts|cts)$";
+      files = directoryFiles config.hooks.tsc.settings.directory "\\.(ts|tsx|mts|cts)$";
       pass_filenames = false;
     };
 
@@ -201,8 +205,11 @@ in
     # Python
     # ----------------------------------------------------------------------------------------------
     mypy = {
-      package = uvTool "mypy";
-      files = "";
+      package = uvTool {
+        command = "mypy";
+        directory = config.hooks.mypy.settings.directory;
+      };
+      files = directoryFiles config.hooks.mypy.settings.directory "";
       pass_filenames = false;
       types_or = [
         "python"
