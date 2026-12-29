@@ -43,6 +43,12 @@ in
             }
           )
         // {
+          eslint = lib.mkOption {
+            type = lib.types.submodule {
+              options.settings.directory = directoryOption;
+            };
+          };
+
           mypy = lib.mkOption {
             type = lib.types.submodule {
               options.settings.directory = directoryOption;
@@ -63,7 +69,15 @@ in
             description = "tsc hook";
             type = lib.types.submodule {
               imports = [ hookModule ];
-              options.settings.directory = directoryOption;
+              options.settings = {
+                build = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = "Run `tsc -b` for project-reference `tsconfig.json` files.";
+                };
+
+                directory = directoryOption;
+              };
             };
           };
         };
@@ -88,7 +102,7 @@ in
     if dir == "." then
       pattern
     else
-      "^${lib.escapeRegex dir}/${if pattern == "" then "" else ".*${pattern}"}";
+      "^${lib.escapeRegex dir}/${if pattern == "" then "" else ".*(?:${pattern})"}";
 
   nuCheckEntry =
     hook:
