@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.3.0] - 2026-12-29
+
+### Added
+
+- _(ci)_ `setup-nix` accepts optional `private_repos`, `app_id`, and `app_private_key` inputs (defaulting to `''`) to authenticate private flake inputs. When `private_repos` is set, it mints a short-lived read-only GitHub App token via `actions/create-github-app-token@v3`, appends `access-tokens = github.com=<token>` to `NIX_CONFIG` in `GITHUB_ENV` for both GitHub-hosted and preinstalled self-hosted runners, and skips `niks3` cache pushes and OIDC so private store paths are never pushed to `cache.hakula.xyz`. `nix.yml`, `node.yml`, `python.yml`, and `rust.yml` accept an optional `private-repos` input and `CI_APP_ID` / `CI_APP_PRIVATE_KEY` secrets, forwarding them to `setup-nix` across their jobs, including the `update` job in `nix.yml` and the `msrv` job in `rust.yml`. ([#229](https://github.com/hakulab/devkit/pull/229))
+- _(ci)_ `python.yml` accepts optional `linux-runner`, `directory`, and `dev-shell` inputs so callers can target custom or self-hosted Linux runners and test Python packages in subdirectories or separate flake dev shells. They default to `ubuntu-latest`, `.`, and the flake's default dev shell. ([#227](https://github.com/hakulab/devkit/pull/227))
+- _(hooks)_ `hooks.mypy.settings.directory` and `hooks.tsc.settings.directory` (defaulting to `"."`) run whole-project type checks in a repository-relative subdirectory and scope `files` to that subdirectory. `dk.uvTool` and `dk.nodeTool` accept either a command string or `{ command; directory ? "."; }`, passing `--directory` to `uv` or `--dir` to `pnpm` for both `passthru.prepare` and hook execution. ([#229](https://github.com/hakulab/devkit/pull/229))
+
+### Changed
+
+- _(ci)_ `python.yml` now inherits caller permissions so non-public callers can omit `id-token: write`, while public callers continue to grant `id-token: write` for `niks3` cache pushes and Codecov OIDC. Codecov uploads of `coverage.xml` from `directory` now run only on public repositories with `coverage` enabled. ([#227](https://github.com/hakulab/devkit/pull/227))
+
+[12.3.0]: https://github.com/hakulab/devkit/compare/v12.2.1...v12.3.0
+
 ## [12.2.1] - 2026-12-28
 
 ### Fixed
