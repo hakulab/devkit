@@ -123,14 +123,8 @@ jobs:
 
       - name: Run hooks
         if: ${{ !cancelled() && matrix.os == 'Linux' }}
-        run: |
-          nix develop \
-            --print-build-logs \
-            -c run-hooks
+        run: nix develop --print-build-logs -c run-hooks
 
       - name: Build dev shell
         if: ${{ !cancelled() && matrix.os == 'macOS' }}
-        run: |
-          nix develop \
-            --print-build-logs \
-            -c true
+        run: nix develop --print-build-logs -c true
