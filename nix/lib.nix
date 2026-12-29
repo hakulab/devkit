@@ -21,25 +21,6 @@ let
   normalizeDirectory =
     dir: lib.removePrefix "./" (lib.path.subpath.normalise (if dir == "" then "." else dir));
 
-  normalizeToolSpec =
-    spec:
-    if builtins.isString spec then
-      {
-        command = spec;
-        directory = ".";
-      }
-    else
-      (
-        {
-          command,
-          directory ? ".",
-        }:
-        {
-          inherit command directory;
-        }
-      )
-        spec;
-
   lockedTool =
     {
       runtimeInputs,
@@ -51,13 +32,9 @@ let
     }:
     spec:
     let
-      parsed = normalizeToolSpec spec;
-      command =
-        if builtins.isString parsed.command && parsed.command != "" then
-          parsed.command
-        else
-          throw "lockedTool: `command` must be a non-empty string";
-      dir = normalizeDirectory parsed.directory;
+      parsed = if builtins.isString spec then { command = spec; } else spec;
+      inherit (parsed) command;
+      dir = normalizeDirectory (parsed.directory or ".");
       dirArgs = lib.optionals (dir != ".") [
         directoryFlag
         dir

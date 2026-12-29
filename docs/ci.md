@@ -64,11 +64,31 @@ When adding checks, keep these settings on the gate required by the [branch rule
 
 ### Shared permissions and inputs
 
-- **Permissions**: `nix.yml`, [`nix-cache.yml`](../.github/workflows/nix-cache.yml), `python.yml`, `node.yml`, and `rust.yml` inherit caller permissions without narrowing them. Grant `contents: read` on private repositories. On public repositories, add `id-token: write` for `niks3` cache pushes when `private-repos` is unset and for Codecov OIDC on language workflows when `coverage` is enabled.
-- **Private flake inputs (`private-repos`)**: `nix.yml`, `python.yml`, `node.yml`, and `rust.yml` accept comma- or newline-separated repository names under the current owner (matching `actions/create-github-app-token`) for every private flake input, including transitive ones in `flake.lock`, and [`setup-nix`](../.github/actions/setup-nix/action.yml) accepts `private_repos`, `app_id`, and `app_private_key`. Pass `CI_APP_ID` and `CI_APP_PRIVATE_KEY` via `secrets: inherit` or explicit forwarding for a GitHub App with `contents: read` on those repositories, and `contents: write` on the calling repository when `nix.yml` runs Renovate updates. When set, `setup-nix` mints a read-only token for Nix and disables `niks3` ([Cache and pin store paths](#cache-and-pin-store-paths)).
-- **Platforms (`macos`, `linux-runner`)**: Nix and language workflows accept `macos` (`never` by default, `non-pr` on non-PR events, or `always` on every event) and `linux-runner` (default `ubuntu-latest`, applied to all Linux jobs including Nix update and MSRV). Even with `macos: never`, Linux `nix.yml` runs `nix flake check --all-systems`, so omit packages from systems their `meta.platforms` excludes.
-- **Subdirectory and shell (`directory`, `dev-shell`)**: `python.yml`, `node.yml`, and the Workers workflows accept `directory` for subdirectory projects and a bare flake attribute name in `dev-shell` for a dedicated toolchain shell.
-- **Checkout and disk space (`nix.yml`, `rust.yml`)**: On GitHub-hosted Linux runners, `nix.yml` and `rust.yml` run [`free-disk-space`](../.github/actions/free-disk-space/action.yml), so supply any [removed preinstalled tools](../.github/actions/free-disk-space/free-disk-space.sh) through Nix. On `nix.yml`, `sparse-checkout` uses non-cone patterns (`/*` followed by `!/payload/`), local checkouts should apply the same exclusions to keep large tracked payloads out of the world-readable Nix store, and `submodules: true` checks out first-level submodules. Shared checkouts discard Git credentials, so authenticated Git steps must supply their own.
+#### Permissions
+
+`nix.yml`, [`nix-cache.yml`](../.github/workflows/nix-cache.yml), `python.yml`, `node.yml`, and `rust.yml` inherit caller permissions without narrowing them:
+
+- Grant `contents: read` on private repositories.
+- On public repositories, add `id-token: write` for `niks3` cache pushes (when `private-repos` is unset) and for Codecov OIDC on language workflows (when `coverage` is enabled).
+
+#### Shared inputs
+
+| Input           | Workflows                           | Purpose                                                                                             |
+| --------------- | ----------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `linux-runner`  | `nix`, `python`, `node`, `rust`     | Runner label for all Linux jobs, including Nix update and MSRV (default `ubuntu-latest`)            |
+| `macos`         | `nix`, `python`, `node`, `rust`     | macOS leg schedule: `never` (default), `non-pr`, or `always`                                        |
+| `directory`     | `python`, `node`, Workers workflows | Project directory relative to the repository root                                                   |
+| `dev-shell`     | `python`, `node`, Workers workflows | Bare flake attribute name for a dedicated toolchain shell                                           |
+| `private-repos` | `nix`, `python`, `node`, `rust`     | Comma- or newline-separated private flake input repo names under the current owner (disables niks3) |
+
+- Even with `macos: never`, Linux `nix.yml` runs `nix flake check --all-systems`, so omit packages from systems their `meta.platforms` excludes.
+- With `private-repos` (or `private_repos`, `app_id`, and `app_private_key` on [`setup-nix`](../.github/actions/setup-nix/action.yml)), list every private input including transitive ones in `flake.lock`, and forward `CI_APP_ID` and `CI_APP_PRIVATE_KEY` for a GitHub App with `contents: read` on those repos (plus `contents: write` on the calling repo when `nix.yml` runs Renovate updates). See [Cache and pin store paths](#cache-and-pin-store-paths).
+
+#### Checkout and disk space
+
+- On GitHub-hosted Linux runners, `nix.yml` and `rust.yml` run [`free-disk-space`](../.github/actions/free-disk-space/action.yml), so supply any [removed preinstalled tools](../.github/actions/free-disk-space/free-disk-space.sh) through Nix.
+- On `nix.yml`, `sparse-checkout` uses non-cone patterns (`/*` followed by `!/payload/`); mirror the exclusions locally to keep large tracked payloads out of the Nix store. Pass `submodules: true` for first-level submodules.
+- Shared checkouts discard Git credentials, so authenticated Git steps must supply their own.
 
 ### Self-hosted Linux runners
 
