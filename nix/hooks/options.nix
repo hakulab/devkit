@@ -4,8 +4,16 @@
 
 {
   lib,
+  normalizeDirectory,
 }:
 
+let
+  directoryOption = lib.mkOption {
+    type = lib.types.str;
+    default = ".";
+    description = "Project directory relative to the repository root.";
+  };
+in
 {
   hookOptions =
     { hookModule, ... }:
@@ -35,6 +43,12 @@
             }
           )
         // {
+          mypy = lib.mkOption {
+            type = lib.types.submodule {
+              options.settings.directory = directoryOption;
+            };
+          };
+
           nu-check = lib.mkOption {
             type = lib.types.submodule {
               options.settings.libDirs = lib.mkOption {
@@ -42,6 +56,14 @@
                 default = [ ];
                 description = "Module directories added to `NU_LIB_DIRS` when checking Nushell files.";
               };
+            };
+          };
+
+          tsc = lib.mkOption {
+            description = "tsc hook";
+            type = lib.types.submodule {
+              imports = [ hookModule ];
+              options.settings.directory = directoryOption;
             };
           };
         };
@@ -57,6 +79,16 @@
         hook.settings.configPath
       ]
     );
+
+  directoryFiles =
+    directory: pattern:
+    let
+      dir = normalizeDirectory directory;
+    in
+    if dir == "." then
+      pattern
+    else
+      "^${lib.escapeRegex dir}/${if pattern == "" then "" else ".*${pattern}"}";
 
   nuCheckEntry =
     hook:

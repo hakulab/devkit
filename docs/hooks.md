@@ -84,7 +84,14 @@ Set `hooks.nu-check.settings.libDirs` to any module directories that scripts `us
 
 ### Type-check Python
 
-mypy checks the `files` that `[tool.mypy]` names, whichever files changed.
+mypy checks the `files` that `[tool.mypy]` names, whichever files changed. For a Python project in a subdirectory, set `hooks.mypy.settings.directory` to its repository-relative path so devkit syncs and runs `uv` in that directory and scopes the hook's `files` match to it.
+
+```nix
+hooks.mypy = {
+  enable = true;
+  settings.directory = "<dir>";
+};
+```
 
 ### Lint and format Python
 
@@ -126,6 +133,17 @@ Start the repository's `.envrc` with a shell directive so shellcheck can lint it
 ## Run a lockfile-pinned tool
 
 ESLint and TypeScript use `pnpm-lock.yaml`, and mypy uses `uv.lock`. For hooks that need project dependencies, set the package via `dk.nodeTool` or `dk.uvTool`. Include the matching toolchain in the dev shell to use the same runtime versions interactively.
+
+For a project in a subdirectory, set `hooks.mypy.settings.directory` or `hooks.tsc.settings.directory` to its repository-relative path. Both whole-project hooks (`pass_filenames = false`) pass `--directory` to `uv` or `--dir` to `pnpm` for dependency installation and execution while scoping `files` to that subdirectory. For a custom whole-project hook, `dk.uvTool` and `dk.nodeTool` accept either a command string or an attribute set with `command` and `directory`.
+
+```nix
+dk.uvTool {
+  command = "<cmd>";
+  directory = "<dir>";
+}
+```
+
+Because `directory` changes the tool's working directory, file-argument hooks keep their default root invocation. Nix-supplied `ruff` and `ruff-format` discover subdirectory `pyproject.toml` files natively.
 
 ### Declare pnpm
 

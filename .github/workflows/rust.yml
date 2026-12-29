@@ -23,9 +23,18 @@ on:
         description: Also check the MSRV in the `msrv` dev shell
         type: boolean
         default: false
-
-# Callers control permissions: grant `contents: read`, plus `id-token: write` on public repositories
-# for `niks3` cache pushes and Codecov OIDC.
+      private-repos:
+        description: >-
+          Comma- or newline-separated private flake input repository names under the current owner
+        type: string
+        default: ''
+    secrets:
+      CI_APP_ID:
+        description: GitHub App client ID used to mint a read-only token for private flake inputs
+        required: false
+      CI_APP_PRIVATE_KEY:
+        description: GitHub App private key paired with CI_APP_ID
+        required: false
 
 jobs:
   rust:
@@ -60,6 +69,10 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
+        with:
+          private_repos: ${{ inputs.private-repos }}
+          app_id: ${{ secrets.CI_APP_ID }}
+          app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}
 
       - name: Build dev shell
         run: nix develop --print-build-logs -c true
@@ -148,6 +161,10 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
+        with:
+          private_repos: ${{ inputs.private-repos }}
+          app_id: ${{ secrets.CI_APP_ID }}
+          app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}
 
       - name: Build dev shell
         run: nix develop .#msrv --print-build-logs -c true

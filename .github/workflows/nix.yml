@@ -11,6 +11,11 @@ on:
         description: When to run the macOS leg (`always`, `non-pr`, or `never`)
         type: string
         default: 'never'
+      private-repos:
+        description: >-
+          Comma- or newline-separated private flake input repository names under the current owner
+        type: string
+        default: ''
       sparse-checkout:
         description: Non-cone sparse-checkout patterns passed to actions/checkout
         type: string
@@ -25,14 +30,11 @@ on:
         default: ''
     secrets:
       CI_APP_ID:
-        description: GitHub App client ID used to mint a contents-write token for Nix updates
+        description: GitHub App client ID for Renovate Nix updates and private flake inputs
         required: false
       CI_APP_PRIVATE_KEY:
         description: GitHub App private key paired with CI_APP_ID
         required: false
-
-# Callers control permissions: grant `contents: read`, plus `id-token: write` on public repositories
-# for `niks3` cache pushes.
 
 jobs:
   update:
@@ -65,6 +67,10 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
+        with:
+          private_repos: ${{ inputs.private-repos }}
+          app_id: ${{ secrets.CI_APP_ID }}
+          app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}
 
       - name: Update Nix
         uses: $/.github/actions/nix-update
@@ -113,6 +119,10 @@ jobs:
 
       - name: Set up Nix
         uses: $/.github/actions/setup-nix
+        with:
+          private_repos: ${{ inputs.private-repos }}
+          app_id: ${{ secrets.CI_APP_ID }}
+          app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}
 
       - name: Run flake check
         run: |
