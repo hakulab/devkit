@@ -2,7 +2,7 @@
 
 ## Set up the dev shell
 
-Add `preCommit` to `inputsFrom` as shown in [Nix flake](flake.md). The shell's own `packages` and `nativeBuildInputs` take precedence over hook packages on `PATH`.
+Add `preCommit` to `inputsFrom` as shown in [Nix flake]. The shell's own `packages` and `nativeBuildInputs` take precedence over hook packages on `PATH`.
 
 Enter the dev shell from the checkout where you intend to install the hooks. Its configuration path must either be absent or point into the Nix store through a symlink. Installing prek's shims replaces existing hooks, including the targets of symlinked hooks.
 
@@ -28,7 +28,7 @@ The baseline enables file hygiene, spelling, EditorConfig, Markdown formatting a
 | Rust                      | `clippy`, `rust-conventions`, `rustfmt` | Lint, check AST conventions, or format                                      |
 | Shell                     | `shellcheck`, `shfmt`                   | Lint or format shell scripts                                                |
 
-ESLint and clippy treat warnings as errors because prek hides the output of a passing hook. See the [baseline](../nix/hooks/baseline.nix) for individual defaults and the [upstream hook definitions](https://github.com/cachix/git-hooks.nix/blob/master/modules/hooks.nix) for settings.
+ESLint and clippy treat warnings as errors because prek hides the output of a passing hook. See the [baseline] for individual defaults and the [upstream hook definitions] for settings.
 
 ## Configure a hook
 
@@ -56,9 +56,9 @@ preCommit = dk.preCommit {
 
 ### Use a project configuration file
 
-- A root **Prettier** config (`.prettierrc.json`) replaces the [shared config](../.prettierrc.json). The hook disables EditorConfig. Use basename globs in shared overrides because Prettier resolves them from the Nix store.
-- A root **Taplo** config (`.taplo.toml`) replaces the shared config. Copy the [shared file](../.taplo.toml) to the project root for native discovery.
-- A project **markdownlint-cli2** config (`.markdownlint-cli2.jsonc`) overrides rules from the [shared CLI2 config](../.markdownlint-cli2.jsonc). Relative `customRules` and `markdownItPlugins` require `configPath = ".markdownlint-cli2.jsonc"`. For an explicit project config or native discovery, use `config.extends` with a workspace-relative copy of the [shared rules](../.markdownlint.json).
+- A root **Prettier** config (`.prettierrc.json`) replaces the [shared config]. The hook disables EditorConfig. Use basename globs in shared overrides because Prettier resolves them from the Nix store.
+- A root **Taplo** config (`.taplo.toml`) replaces the shared config. Copy the [shared file] to the project root for native discovery.
+- A project **markdownlint-cli2** config (`.markdownlint-cli2.jsonc`) overrides rules from the [shared CLI2 config]. Relative `customRules` and `markdownItPlugins` require `configPath = ".markdownlint-cli2.jsonc"`. For an explicit project config or native discovery, use `config.extends` with a workspace-relative copy of the [shared rules].
 
 Re-enter the dev shell after adding a root Prettier or Taplo config. For these hooks and Ruff, set `hooks.<name>.settings.configPath = ""` to use native discovery, or set it to a specific file.
 
@@ -72,11 +72,11 @@ doctoc fills a table of contents between `<!-- START doctoc -->` and `<!-- END d
 
 ### Format Markdown
 
-The dprint hook formats tracked Markdown even when it matches Git ignore rules. Native dprint can use or extend [`dprint.json`](../dprint.json), which downloads the same pinned WASM that the Nix hook loads from the store. Additional language plugins can reformat fenced examples. Pass editor buffers with `--stdin md`, since an absolute buffer path can be skipped by file selection.
+The dprint hook formats tracked Markdown even when it matches Git ignore rules. Native dprint can use or extend [`dprint.json`][dprint-json], which downloads the same pinned WASM that the Nix hook loads from the store. Additional language plugins can reformat fenced examples. Pass editor buffers with `--stdin md`, since an absolute buffer path can be skipped by file selection.
 
 ### Check EditorConfig properties
 
-Copy the shared [`.editorconfig`](../.editorconfig) for native discovery. Keep its Markdown exception for two-space hard line breaks. Use `hooks.editorconfig-checker.excludes` for binary payloads the checker treats as text.
+Copy the shared [`.editorconfig`][editorconfig] for native discovery. Keep its Markdown exception for two-space hard line breaks. Use `hooks.editorconfig-checker.excludes` for binary payloads the checker treats as text.
 
 ### Lint and type-check JavaScript and TypeScript
 
@@ -100,7 +100,7 @@ hooks = {
 
 ### Check Nushell files
 
-Set `hooks.nu-check.settings.libDirs` to any module directories that scripts `use` by name, as [Share modules](nushell.md#share-modules) describes.
+Set `hooks.nu-check.settings.libDirs` to any module directories that scripts `use` by name, as [Share modules] describes.
 
 ### Type-check Python
 
@@ -140,7 +140,7 @@ hooks = {
 
 Set Cargo flags in `hooks.clippy.settings` and lint levels in `Cargo.toml` `[lints]`. clippy runs with `--locked --all-targets`, so commit `Cargo.lock` or replace `settings.extraArgs`.
 
-Enable `rust-conventions` to run the shared [ast-grep rules](../nix/hooks/rust-conventions/rules/) against Rust files. Suppress an intentional exception inline with `// ast-grep-ignore: <rule-id>`.
+Enable `rust-conventions` to run the shared [ast-grep rules] against Rust files. Suppress an intentional exception inline with `// ast-grep-ignore: <rule-id>`.
 
 ### Check shell files
 
@@ -199,3 +199,15 @@ Use `required-version` to stop older versions of uv before they rewrite `uv.lock
 ## Exclude files
 
 The baseline excludes paths containing a `__fixtures__/`, `fixtures/`, `__snapshots__/`, or `testdata/` component to preserve byte-exact test data (conventional fixture and snapshot directories across ecosystems). Add repository-specific exclusions through `excludes` in `dk.preCommit`.
+
+[ast-grep rules]: ../nix/hooks/rust-conventions/rules/
+[baseline]: ../nix/hooks/baseline.nix
+[dprint-json]: ../dprint.json
+[editorconfig]: ../.editorconfig
+[Nix flake]: flake.md
+[Share modules]: nushell.md#share-modules
+[shared CLI2 config]: ../.markdownlint-cli2.jsonc
+[shared config]: ../.prettierrc.json
+[shared file]: ../.taplo.toml
+[shared rules]: ../.markdownlint.json
+[upstream hook definitions]: https://github.com/cachix/git-hooks.nix/blob/master/modules/hooks.nix

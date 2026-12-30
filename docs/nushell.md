@@ -2,7 +2,7 @@
 
 ## Package a project
 
-After [setting up the flake](flake.md), use `dk.mkNuApplication` to package a Nushell source tree. Put `<entry>.nu` at the root of `src` and import sibling modules with relative paths. The entry defaults to `pname`, so the package below starts at `src/my-tool.nu`.
+After [setting up the flake], use `dk.mkNuApplication` to package a Nushell source tree. Put `<entry>.nu` at the root of `src` and import sibling modules with relative paths. The entry defaults to `pname`, so the package below starts at `src/my-tool.nu`.
 
 ```nix
 packages.default = dk.mkNuApplication {
@@ -12,7 +12,7 @@ packages.default = dk.mkNuApplication {
 };
 ```
 
-List the packages that provide external commands in `runtimeInputs` and any skill directories to ship in `skills`, as in the [packaging example](../tests/nu-tooling/mk-nu-application/default.nix). To keep test code and skill fixtures out of the package, put test code in `.test.nu`, `.testlib.nu`, or `.stub.nu` files and fixtures under `fixtures/` in each skill. See the [builder](../nix/mk-nu-application.nix) for the packaging rules.
+List the packages that provide external commands in `runtimeInputs` and any skill directories to ship in `skills`, as in the [packaging example]. To keep test code and skill fixtures out of the package, put test code in `.test.nu`, `.testlib.nu`, or `.stub.nu` files and fixtures under `fixtures/` in each skill. See the [builder] for the packaging rules.
 
 ## Package a single file
 
@@ -33,19 +33,19 @@ Nushell resolves named imports at parse time, so each environment needs the same
 | Where                                             | Setting                                     |
 | ------------------------------------------------- | ------------------------------------------- |
 | Both package builders                             | `libDirs`, in search order                  |
-| [Nix test check](nu-test.md#run-the-check)        | `libDirs` in the call to `dk.nuTests`       |
+| [Nix test check]                                  | `libDirs` in the call to `dk.nuTests`       |
 | Dev shell                                         | `NU_LIB_DIRS`, absolute paths joined by `:` |
 | Pre-commit hook, which runs outside the dev shell | `hooks.nu-check.settings.libDirs`           |
 
-The [package and test example](../tests/nu-tooling/lib-dirs/default.nix) shows how to share module directories. If a directory also contains files the package should exclude, pass a filtered source built with `lib.fileset.toSource`.
+The [package and test example] shows how to share module directories. If a directory also contains files the package should exclude, pass a filtered source built with `lib.fileset.toSource`.
 
 ### Shared devkit modules
 
 devkit exports its shared Nushell module directory as `dk.nuLib`.
 
-- [`config-file.nu`](../lib/config-file.nu): `open-record` reads a structured file as a record and returns `{}` when the file is missing, empty, or holds another value type. `save-atomic` replaces a file atomically with optional `--mode` and `--owner` flags.
-- [`pin-check`](../lib/pin-check/mod.nu): pin-auditing helpers for checking local version pins against upstream GitHub releases, tags, and commits.
-- [`test-runner.testlib.nu`](../lib/test-runner.testlib.nu): `run-script` runs a checked-in Nushell script in an isolated child process and returns its `complete` record. Both `nu-test` and `dk.nuTests` add `dk.nuLib` to `NU_LIB_DIRS` automatically.
+- [`config-file.nu`][config-file]: `open-record` reads a structured file as a record and returns `{}` when the file is missing, empty, or holds another value type. `save-atomic` replaces a file atomically with optional `--mode` and `--owner` flags.
+- [`pin-check`][pin-check]: pin-auditing helpers for checking local version pins against upstream GitHub releases, tags, and commits.
+- [`test-runner.testlib.nu`][test-runner-testlib]: `run-script` runs a checked-in Nushell script in an isolated child process and returns its `complete` record. Both `nu-test` and `dk.nuTests` add `dk.nuLib` to `NU_LIB_DIRS` automatically.
 
 Pass `dk.nuLib` in `libDirs` for `dk.mkNuApplication` and `dk.writeNuApplication`, in `hooks.nu-check.settings.libDirs` for pre-commit checks, and in `NU_LIB_DIRS` in the dev shell.
 
@@ -88,15 +88,15 @@ Both builders accept application defaults through `flags`, mapping each attribut
 | `false` or `null`                    | Omits the flag                        |
 | List                                 | Repeats the option in the order given |
 
-Callers can override these defaults, including turning off a switch with `--verbose=false`. To fix an environment value in `writeNuApplication`, pass `--set` through `makeWrapperArgs`, as in the [single-file example](../tests/nu-tooling/write-nu-application/default.nix).
+Callers can override these defaults, including turning off a switch with `--verbose=false`. To fix an environment value in `writeNuApplication`, pass `--set` through `makeWrapperArgs`, as in the [single-file example].
 
 ## Pass code-like arguments
 
-Nushell parses some script arguments as code, so the [wrapper](../nix/nu-wrapper.sh) rejects malformed long options, bare redirection operators, and arguments starting with `...$`. Arguments supplied by `flags` or `makeWrapperArgs` bypass this check and must be trusted. For untrusted data, use stdin, an environment variable, or a file as described in the [Nushell argument conventions](https://github.com/hakulab/plugins/blob/main/plugins/hakula-languages/skills/nushell/SKILL.md#arguments).
+Nushell parses some script arguments as code, so the [wrapper] rejects malformed long options, bare redirection operators, and arguments starting with `...$`. Arguments supplied by `flags` or `makeWrapperArgs` bypass this check and must be trusted. For untrusted data, use stdin, an environment variable, or a file as described in the [Nushell argument conventions].
 
 ## Link skills from Home Manager
 
-The [skill helpers](../nix/skill-links.nix) define the Home Manager option and create the file links. Set `name` to the packaged skill directory's basename so the links point to that directory.
+The [skill helpers] define the Home Manager option and create the file links. Set `name` to the packaged skill directory's basename so the links point to that directory.
 
 ```nix
 options.programs.my-tool.skillDirectories = lib.mkOption devkit.lib.skillDirectoriesOption;
@@ -110,3 +110,16 @@ config = lib.mkIf cfg.enable {
   };
 };
 ```
+
+[builder]: ../nix/mk-nu-application.nix
+[config-file]: ../lib/config-file.nu
+[Nix test check]: nu-test.md#run-the-check
+[Nushell argument conventions]: https://github.com/hakulab/plugins/blob/main/plugins/hakula-languages/skills/nushell/SKILL.md#arguments
+[package and test example]: ../tests/nu-tooling/lib-dirs/default.nix
+[packaging example]: ../tests/nu-tooling/mk-nu-application/default.nix
+[pin-check]: ../lib/pin-check/mod.nu
+[setting up the flake]: flake.md
+[single-file example]: ../tests/nu-tooling/write-nu-application/default.nix
+[skill helpers]: ../nix/skill-links.nix
+[test-runner-testlib]: ../lib/test-runner.testlib.nu
+[wrapper]: ../nix/nu-wrapper.sh

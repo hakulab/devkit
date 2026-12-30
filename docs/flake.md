@@ -9,7 +9,7 @@ devkit = {
 };
 ```
 
-Keep devkit's `nixpkgs-unstable` input independent of a stable `nixpkgs` so [`mkLib`](../flake.nix) can select a newer Nushell, Ruff, or uv only when the consumer's version falls below its minimum.
+Keep devkit's `nixpkgs-unstable` input independent of a stable `nixpkgs` so [`mkLib`][mk-lib] can select a newer Nushell, Ruff, or uv only when the consumer's version falls below its minimum.
 
 Use `devkit.lib.eachSystem` with `devkit.lib.systems` to define per-system outputs, omitting an output on systems where it cannot build. Inside the callback, bind `dk = devkit.lib.mkLib pkgs` once to get helpers built for that system's package set.
 
@@ -40,4 +40,7 @@ outputs =
   );
 ```
 
-Add `/.pre-commit-config.yaml` to the repository's `.gitignore`, since the dev shell generates it. See [Hooks](hooks.md) to configure and run the hooks.
+Add `/.pre-commit-config.yaml` to the repository's `.gitignore`, since the dev shell generates it. See [Hooks] to configure and run the hooks.
+
+[Hooks]: hooks.md
+[mk-lib]: ../flake.nix

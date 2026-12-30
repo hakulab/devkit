@@ -43,30 +43,30 @@ jobs:
         uses: hakulab/devkit/.github/actions/ci-result@v12
 ```
 
-When adding checks, keep these settings on the gate required by the [branch ruleset](github.md#apply-the-branch-ruleset).
+When adding checks, keep these settings on the gate required by the [branch ruleset].
 
 - List every check job in `needs` so the gate waits for every result. A job still running when the gate starts can fail after the gate passes.
 - Keep `if: ${{ !cancelled() }}` on the gate, because GitHub can otherwise skip it after an upstream failure and count the required check as passing.
 
 ## Configure reusable workflows
 
-| Job                                                         | Scope                                               | Guide                                                            |
-| ----------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------- |
-| [Nix](../.github/workflows/nix.yml)                         | Flake checks, hooks, and Renovate Nix updates       | [Nix checks](#run-nix-checks), [Nix hashes](#refresh-nix-hashes) |
-| [Python](../.github/workflows/python.yml)                   | Python tests and coverage                           | [Python](#python)                                                |
-| [Node](../.github/workflows/node.yml)                       | Node tests and coverage                             | [Node](#node)                                                    |
-| [Rust](../.github/workflows/rust.yml)                       | Cargo tests, coverage, docs, dependencies, and MSRV | [Rust](#rust)                                                    |
-| [Workers deploy](../.github/workflows/workers-deploy.yml)   | Default-branch Cloudflare Workers deployment        | [Workers](#deploy-a-cloudflare-worker)                           |
-| [Workers preview](../.github/workflows/workers-preview.yml) | Pull request Workers preview and sticky comment     | [Previews](#deploy-and-clean-up-pull-request-previews)           |
-| [Workers cleanup](../.github/workflows/workers-cleanup.yml) | Pull request Workers preview cleanup                | [Previews](#deploy-and-clean-up-pull-request-previews)           |
-| Project job                                                 | Project builds, packaging, or native Windows checks | [Project jobs](#add-project-jobs)                                |
-| [CI Result](../.github/actions/ci-result/action.yml)        | One required status for all check jobs              | [Set up CI](#set-up-ci)                                          |
+| Job                                    | Scope                                               | Guide                      |
+| -------------------------------------- | --------------------------------------------------- | -------------------------- |
+| [Nix][nix-yml]                         | Flake checks, hooks, and Renovate Nix updates       | [Nix checks], [Nix hashes] |
+| [Python][python-yml]                   | Python tests and coverage                           | [Python]                   |
+| [Node][node-yml]                       | Node tests and coverage                             | [Node]                     |
+| [Rust][rust-yml]                       | Cargo tests, coverage, docs, dependencies, and MSRV | [Rust]                     |
+| [Workers deploy][workers-deploy-yml]   | Default-branch Cloudflare Workers deployment        | [Workers]                  |
+| [Workers preview][workers-preview-yml] | Pull request Workers preview and sticky comment     | [Previews]                 |
+| [Workers cleanup][workers-cleanup-yml] | Pull request Workers preview cleanup                | [Previews]                 |
+| Project job                            | Project builds, packaging, or native Windows checks | [Project jobs]             |
+| [CI Result]                            | One required status for all check jobs              | [Set up CI]                |
 
 ### Shared permissions and inputs
 
 #### Permissions
 
-`nix.yml`, [`nix-cache.yml`](../.github/workflows/nix-cache.yml), `python.yml`, `node.yml`, and `rust.yml` inherit caller permissions without narrowing them:
+`nix.yml`, [`nix-cache.yml`][nix-cache-yml], `python.yml`, `node.yml`, and `rust.yml` inherit caller permissions without narrowing them:
 
 - Grant `contents: read` on private repositories.
 - On public repositories, add `id-token: write` for `niks3` cache pushes (when `private-repos` is unset) and for Codecov OIDC on language workflows (when `coverage` is enabled).
@@ -82,19 +82,19 @@ When adding checks, keep these settings on the gate required by the [branch rule
 | `private-repos` | `nix`, `python`, `node`, `rust`     | Comma- or newline-separated private repo names under the current owner (disables niks3)  |
 
 - Even with `macos: never`, Linux `nix.yml` runs `nix flake check --all-systems`, so omit packages from systems their `meta.platforms` excludes.
-- With `private-repos` (or `private_repos`, `app_id`, and `app_private_key` on [`setup-nix`](../.github/actions/setup-nix/action.yml)), list every private flake input, including transitive ones in `flake.lock`, and every private Git dependency repository. `setup-nix` configures Nix flake access and exposes `private_token`, while [`with-private-git`](../.github/actions/with-private-git/action.yml) scopes read-only Git HTTP credentials to those repositories for hooks in `nix.yml`, `uv sync` in `python.yml`, `pnpm install` in `node.yml`, and `cargo fetch` in `rust.yml`, keeping credentials off disk and out of `$GITHUB_ENV`. Custom jobs can compose `setup-nix` and `with-private-git` the same way. Forward `CI_APP_ID` and `CI_APP_PRIVATE_KEY` for a GitHub App with `contents: read` on those repos (plus `contents: write` on the calling repo when `nix.yml` runs Renovate updates). See [Cache and pin store paths](#cache-and-pin-store-paths).
+- With `private-repos` (or `private_repos`, `app_id`, and `app_private_key` on [`setup-nix`][setup-nix]), list every private flake input, including transitive ones in `flake.lock`, and every private Git dependency repository. `setup-nix` configures Nix flake access and exposes `private_token`, while [`with-private-git`][with-private-git] scopes read-only Git HTTP credentials to those repositories for hooks in `nix.yml`, `uv sync` in `python.yml`, `pnpm install` in `node.yml`, and `cargo fetch` in `rust.yml`, keeping credentials off disk and out of `$GITHUB_ENV`. Custom jobs can compose `setup-nix` and `with-private-git` the same way. Forward `CI_APP_ID` and `CI_APP_PRIVATE_KEY` for a GitHub App with `contents: read` on those repos (plus `contents: write` on the calling repo when `nix.yml` runs Renovate updates). See [Cache and pin store paths].
 
 #### Checkout and disk space
 
-- On GitHub-hosted Linux runners, `nix.yml` and `rust.yml` run [`free-disk-space`](../.github/actions/free-disk-space/action.yml), so supply any [removed preinstalled tools](../.github/actions/free-disk-space/free-disk-space.sh) through Nix.
+- On GitHub-hosted Linux runners, `nix.yml` and `rust.yml` run [`free-disk-space`][free-disk-space], so supply any [removed preinstalled tools] through Nix.
 - On `nix.yml`, `sparse-checkout` uses non-cone patterns (`/*` followed by `!/payload/`); mirror the exclusions locally to keep large tracked payloads out of the Nix store. Pass `submodules: true` for first-level submodules.
 - Shared checkouts discard Git credentials, so authenticated Git steps must supply their own.
 
 ### Self-hosted Linux runners
 
-Use [`templates/self-hosted-runner`](../templates/self-hosted-runner/) to run a local Linux runner backed by a shared `nix-daemon` and `https://cache.hakula.xyz`.
+Use [`templates/self-hosted-runner`][self-hosted-runner] to run a local Linux runner backed by a shared `nix-daemon` and `https://cache.hakula.xyz`.
 
-1. Install Docker with Compose (`docker compose`), [Nushell](https://www.nushell.sh/), and an authenticated GitHub CLI (`gh`) with repository admin access. On Apple Silicon macOS with Docker Desktop, enable Rosetta for `x86_64/amd64` emulation or set `RUNNER_PLATFORM=linux/arm64` for native ARM64 runs.
+1. Install Docker with Compose (`docker compose`), [Nushell], and an authenticated GitHub CLI (`gh`) with repository admin access. On Apple Silicon macOS with Docker Desktop, enable Rosetta for `x86_64/amd64` emulation or set `RUNNER_PLATFORM=linux/arm64` for native ARM64 runs.
 2. Copy the template to a host directory and run `./bootstrap.nu <owner>/<repo> [runner-name] [runner-labels]` (default label: `self-hosted-linux`). The script registers with a transient token that does not persist on disk or in container environment variables. Pass `--re-register` to re-register without removing `nix-store` or `cargo-cache`.
 3. Pass the matching label in `with.linux-runner` on supported workflows.
 
@@ -102,7 +102,7 @@ Use [`templates/self-hosted-runner`](../templates/self-hosted-runner/) to run a 
 
 `setup-nix` configures `https://cache.hakula.xyz` for public reads across all Nix and language jobs. On public repositories with `id-token: write`, it pushes default-branch builds to `https://niks3.hakula.xyz` via OIDC. Non-public repositories and jobs with `private-repos` (or `private_repos` on `setup-nix`) keep read-only substitution without `niks3` OIDC or pushes, and on non-public repositories `nix-cache.yml` builds `.#default.out` on both platforms without pinning.
 
-To preserve a flake output across cache garbage collection, pin it from a checkout that contains it, checking the current branch head first if builds can finish out of order. On public repositories without `private_repos`, grant `id-token: write` and pass `setup-nix` outputs to [`niks3-pin`](../.github/actions/niks3-pin/action.yml).
+To preserve a flake output across cache garbage collection, pin it from a checkout that contains it, checking the current branch head first if builds can finish out of order. On public repositories without `private_repos`, grant `id-token: write` and pass `setup-nix` outputs to [`niks3-pin`][niks3-pin].
 
 ```yaml
 - name: Set up Nix
@@ -120,7 +120,7 @@ To preserve a flake output across cache garbage collection, pin it from a checko
 
 ## Run Nix checks
 
-Expose each package to build in `nix flake check` under `checks` (for example, `checks.package = self.packages.${system}.default;`), and include the [`preCommit` shell](hooks.md#set-up-the-dev-shell) in `devShells.default` so Linux CI can run hooks.
+Expose each package to build in `nix flake check` under `checks` (for example, `checks.package = self.packages.${system}.default;`), and include the [`preCommit` shell][pre-commit-shell] in `devShells.default` so Linux CI can run hooks.
 
 ## Add project jobs
 
@@ -128,21 +128,21 @@ Keep builds, packaging, and native Windows checks in repository-owned jobs, runn
 
 - Use the check subject as the job ID, and set `name` to `<Subject> Check` with `(${{ matrix.os }})` for an OS matrix.
 - Keep tool flags in tool configuration so local runs match CI, leaving only `--locked` and `--frozen-lockfile` on the command line.
-- Put a check in `nix flake check` only when it runs offline, needs no build cache, and uses Nix-supplied dependencies without a maintained fixed-output hash (`dk.nuTests` meets these conditions for [Nushell tests](nu-test.md)). Keep published packages in `checks` when Renovate maintains their hash so stale hashes fail before merge ([refresh hashes](renovate.md#refresh-nix-dependency-hashes)).
+- Put a check in `nix flake check` only when it runs offline, needs no build cache, and uses Nix-supplied dependencies without a maintained fixed-output hash (`dk.nuTests` meets these conditions for [Nushell tests]). Keep published packages in `checks` when Renovate maintains their hash so stale hashes fail before merge ([refresh hashes][Renovate hash refreshes]).
 
 ## Refresh Nix hashes
 
-Pass `secrets: inherit` on [`nix.yml`](../.github/workflows/nix.yml) with `CI_APP_ID` and `CI_APP_PRIVATE_KEY` configured to refresh `flake.lock` and optional fixed-output package hashes on same-repository Renovate pull requests before Nix checks run. Omit `update-packages` when only `flake.lock` needs refreshing, or pass whitespace- or newline-separated bare flake package attribute names.
+Pass `secrets: inherit` on [`nix.yml`][nix-yml] with `CI_APP_ID` and `CI_APP_PRIVATE_KEY` configured to refresh `flake.lock` and optional fixed-output package hashes on same-repository Renovate pull requests before Nix checks run. Omit `update-packages` when only `flake.lock` needs refreshing, or pass whitespace- or newline-separated bare flake package attribute names.
 
-The update job skips non-Renovate pull requests, fork pull requests, and branches whose `HEAD` already matches the bot identity, and fails fast on same-repository Renovate pull requests if `secrets: inherit` or the App secrets are missing. Pushing with the App token re-triggers `pull_request` CI. See [Renovate hash refreshes](renovate.md#refresh-nix-dependency-hashes) for `gitIgnoredAuthors`.
+The update job skips non-Renovate pull requests, fork pull requests, and branches whose `HEAD` already matches the bot identity, and fails fast on same-repository Renovate pull requests if `secrets: inherit` or the App secrets are missing. Pushing with the App token re-triggers `pull_request` CI. See [Renovate hash refreshes] for `gitIgnoredAuthors`.
 
 ## Language jobs
 
-Call a language workflow for checks that `nix.yml` does not cover, using the [shared permissions and inputs](#shared-permissions-and-inputs), and add it to `CI Result`'s `needs`. For custom native cold-build jobs, keep the full default job timeout, pass `--print-build-logs` on first dev-shell entry, and build the Rust dev shell before restoring the Cargo cache.
+Call a language workflow for checks that `nix.yml` does not cover, using the [shared permissions and inputs], and add it to `CI Result`'s `needs`. For custom native cold-build jobs, keep the full default job timeout, pass `--print-build-logs` on first dev-shell entry, and build the Rust dev shell before restoring the Cargo cache.
 
 ### Python
 
-[`python.yml`](../.github/workflows/python.yml) runs `uv run --locked pytest`, uploading `coverage.xml` on public repositories when `coverage` is enabled. Configure the [uv interpreter](hooks.md#declare-uv), add `pytest-cov` to `dev`, and name the measured package in `source` so `--cov` covers unimported modules and excludes unrelated packages on `PYTHONPATH`.
+[`python.yml`][python-yml] runs `uv run --locked pytest`, uploading `coverage.xml` on public repositories when `coverage` is enabled. Configure the [uv interpreter], add `pytest-cov` to `dev`, and name the measured package in `source` so `--cov` covers unimported modules and excludes unrelated packages on `PYTHONPATH`.
 
 ```toml
 [tool.coverage.run]
@@ -159,7 +159,7 @@ Add `pythonpath = ["src"]` only for an uninstalled `src` layout. When `pytestChe
 
 ### Node
 
-[`node.yml`](../.github/workflows/node.yml) runs `pnpm install --frozen-lockfile` and the package's `test` script, uploading `coverage/lcov.info` on public repositories when `coverage` is enabled. For Vitest coverage, add `@vitest/coverage-v8` to `devDependencies` and enable `lcov` in `vitest.config.ts`.
+[`node.yml`][node-yml] runs `pnpm install --frozen-lockfile` and the package's `test` script, uploading `coverage/lcov.info` on public repositories when `coverage` is enabled. For Vitest coverage, add `@vitest/coverage-v8` to `devDependencies` and enable `lcov` in `vitest.config.ts`.
 
 ```ts
 import { defineConfig } from 'vitest/config';
@@ -178,7 +178,7 @@ If the repository defines a `build` script, add a job running `nix develop -c pn
 
 ### Rust
 
-[`rust.yml`](../.github/workflows/rust.yml) runs Cargo tests, coverage, Linux `cargo doc` and `cargo deny check` (when `deny.toml` exists), and optional `all_features` or `msrv` checks. On Cargo 1.97 or later, deny warnings in `.cargo/config.toml` to keep the build cache valid. Include `llvm-tools-preview` in `rust-toolchain.toml`, and wire `cargo-llvm-cov`, `cargo-deny`, and `devShells.msrv` (derived from `workspace.package.rust-version`) in `flake.nix`.
+[`rust.yml`][rust-yml] runs Cargo tests, coverage, Linux `cargo doc` and `cargo deny check` (when `deny.toml` exists), and optional `all_features` or `msrv` checks. On Cargo 1.97 or later, deny warnings in `.cargo/config.toml` to keep the build cache valid. Include `llvm-tools-preview` in `rust-toolchain.toml`, and wire `cargo-llvm-cov`, `cargo-deny`, and `devShells.msrv` (derived from `workspace.package.rust-version`) in `flake.nix`.
 
 ```toml
 # .cargo/config.toml
@@ -216,7 +216,7 @@ in
 
 Because `cargo llvm-cov` skips doc tests, coverage mode runs `cargo test --locked --doc` separately. Pass `coverage: false` for a workspace without a library target, where that command fails.
 
-When `private-repos` is set, both the main and `msrv` jobs run [`with-private-git`](../.github/actions/with-private-git/action.yml) after cache restore to pre-fetch private Cargo git dependencies via `cargo fetch --locked`, keeping Git credentials off disk and out of `$GITHUB_ENV`.
+When `private-repos` is set, both the main and `msrv` jobs run [`with-private-git`][with-private-git] after cache restore to pre-fetch private Cargo git dependencies via `cargo fetch --locked`, keeping Git credentials off disk and out of `$GITHUB_ENV`.
 
 ### Coverage
 
@@ -232,13 +232,13 @@ codecov:
 
 ## Deploy a Cloudflare Worker
 
-Call [`workers-deploy.yml`](../.github/workflows/workers-deploy.yml) on default-branch pushes or manual dispatches with `id-token: write`, `CLOUDFLARE_API_TOKEN`, and optional `CLOUDFLARE_ACCOUNT_ID` when Wrangler's configuration omits `account_id`. Keep Worker-specific Wrangler flags in the package's `deploy` script (see the workflow file for optional inputs).
+Call [`workers-deploy.yml`][workers-deploy-yml] on default-branch pushes or manual dispatches with `id-token: write`, `CLOUDFLARE_API_TOKEN`, and optional `CLOUDFLARE_ACCOUNT_ID` when Wrangler's configuration omits `account_id`. Keep Worker-specific Wrangler flags in the package's `deploy` script (see the workflow file for optional inputs).
 
-For custom build or deployment policies calling the [`workers` action](../.github/actions/workers/action.yml) directly, check out `${{ github.sha }}`, set up Nix, install dependencies (via `install: 'true'` or a prior frozen `pnpm install`), download any commit artifact, set `CLOUDFLARE_API_TOKEN` (and `CLOUDFLARE_ACCOUNT_ID` if needed), restrict jobs to deployable branches, and use a per-Worker, per-environment `queue: max` concurrency group.
+For custom build or deployment policies calling the [`workers` action][workers-action] directly, check out `${{ github.sha }}`, set up Nix, install dependencies (via `install: 'true'` or a prior frozen `pnpm install`), download any commit artifact, set `CLOUDFLARE_API_TOKEN` (and `CLOUDFLARE_ACCOUNT_ID` if needed), restrict jobs to deployable branches, and use a per-Worker, per-environment `queue: max` concurrency group.
 
 ### Deploy and clean up pull request previews
 
-Call [`workers-preview.yml`](../.github/workflows/workers-preview.yml) from a `pull_request` workflow and [`workers-cleanup.yml`](../.github/workflows/workers-cleanup.yml) from a separate `pull_request: closed` workflow (see both workflows for optional inputs).
+Call [`workers-preview.yml`][workers-preview-yml] from a `pull_request` workflow and [`workers-cleanup.yml`][workers-cleanup-yml] from a separate `pull_request: closed` workflow (see both workflows for optional inputs).
 
 ```yaml
 # .github/workflows/workers-cleanup.yml
@@ -266,4 +266,38 @@ Follow these caller contracts for previews and cleanup.
 - Omit workflow-level `cancel-in-progress: true` so in-flight preview deployments and cleanups can finish.
 - Cleanup updates an existing sticky preview comment in place and never creates a new one. On unmerged closures, it checks out the pull request merge commit.
 - GitHub Actions does not fire `pull_request: closed` when a pull request closes with merge conflicts, so delete orphaned previews manually with `wrangler preview delete --name pr-<number>`.
-- When calling the [`workers` action](../.github/actions/workers/action.yml) directly for previews or cleanup, restrict both jobs to same-repository, non-Dependabot pull requests with a shared per-PR `queue: max` concurrency group, and gate comments and GitHub deployment updates on `applied == 'true'`.
+- When calling the [`workers` action][workers-action] directly for previews or cleanup, restrict both jobs to same-repository, non-Dependabot pull requests with a shared per-PR `queue: max` concurrency group, and gate comments and GitHub deployment updates on `applied == 'true'`.
+
+[branch ruleset]: github.md#apply-the-branch-ruleset
+[Cache and pin store paths]: #cache-and-pin-store-paths
+[CI Result]: ../.github/actions/ci-result/action.yml
+[free-disk-space]: ../.github/actions/free-disk-space/action.yml
+[niks3-pin]: ../.github/actions/niks3-pin/action.yml
+[Nix checks]: #run-nix-checks
+[Nix hashes]: #refresh-nix-hashes
+[nix-cache-yml]: ../.github/workflows/nix-cache.yml
+[nix-yml]: ../.github/workflows/nix.yml
+[Node]: #node
+[node-yml]: ../.github/workflows/node.yml
+[Nushell]: https://www.nushell.sh/
+[Nushell tests]: nu-test.md
+[pre-commit-shell]: hooks.md#set-up-the-dev-shell
+[Previews]: #deploy-and-clean-up-pull-request-previews
+[Project jobs]: #add-project-jobs
+[Python]: #python
+[python-yml]: ../.github/workflows/python.yml
+[removed preinstalled tools]: ../.github/actions/free-disk-space/free-disk-space.sh
+[Renovate hash refreshes]: renovate.md#refresh-nix-dependency-hashes
+[Rust]: #rust
+[rust-yml]: ../.github/workflows/rust.yml
+[self-hosted-runner]: ../templates/self-hosted-runner/
+[Set up CI]: #set-up-ci
+[setup-nix]: ../.github/actions/setup-nix/action.yml
+[shared permissions and inputs]: #shared-permissions-and-inputs
+[uv interpreter]: hooks.md#declare-uv
+[with-private-git]: ../.github/actions/with-private-git/action.yml
+[Workers]: #deploy-a-cloudflare-worker
+[workers-action]: ../.github/actions/workers/action.yml
+[workers-cleanup-yml]: ../.github/workflows/workers-cleanup.yml
+[workers-deploy-yml]: ../.github/workflows/workers-deploy.yml
+[workers-preview-yml]: ../.github/workflows/workers-preview.yml
