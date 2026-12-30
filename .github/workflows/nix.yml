@@ -13,7 +13,8 @@ on:
         default: 'never'
       private-repos:
         description: >-
-          Comma- or newline-separated private flake input repository names under the current owner
+          Comma- or newline-separated private repository names under the current owner for flake
+          inputs and Git dependencies
         type: string
         default: ''
       sparse-checkout:
@@ -30,7 +31,7 @@ on:
         default: ''
     secrets:
       CI_APP_ID:
-        description: GitHub App client ID for Renovate Nix updates and private flake inputs
+        description: GitHub App client ID for Renovate Nix updates and private repositories
         required: false
       CI_APP_PRIVATE_KEY:
         description: GitHub App private key paired with CI_APP_ID
@@ -118,6 +119,7 @@ jobs:
         uses: $/.github/actions/free-disk-space
 
       - name: Set up Nix
+        id: nix
         uses: $/.github/actions/setup-nix
         with:
           private_repos: ${{ inputs.private-repos }}
@@ -133,7 +135,11 @@ jobs:
 
       - name: Run hooks
         if: ${{ !cancelled() && matrix.os == 'Linux' }}
-        run: nix develop --print-build-logs -c run-hooks
+        uses: $/.github/actions/with-private-git
+        with:
+          private-repos: ${{ inputs.private-repos }}
+          token: ${{ steps.nix.outputs.private_token }}
+          command: nix develop --print-build-logs -c run-hooks
 
       - name: Build dev shell
         if: ${{ !cancelled() && matrix.os == 'macOS' }}

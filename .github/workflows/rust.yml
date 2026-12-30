@@ -26,7 +26,7 @@ on:
       private-repos:
         description: >-
           Comma- or newline-separated private repository names under the current owner for flake
-          inputs and Cargo git dependencies
+          inputs and Git dependencies
         type: string
         default: ''
     secrets:
@@ -90,10 +90,11 @@ jobs:
 
       - name: Fetch private Cargo dependencies
         if: ${{ inputs.private-repos != '' }}
-        uses: $/.github/actions/fetch-cargo-deps
+        uses: $/.github/actions/with-private-git
         with:
-          private_repos: ${{ inputs.private-repos }}
+          private-repos: ${{ inputs.private-repos }}
           token: ${{ steps.nix.outputs.private_token }}
+          command: nix develop -c cargo fetch --locked
 
       - name: Run clippy
         if: ${{ matrix.os == 'macOS' }}
@@ -190,11 +191,11 @@ jobs:
 
       - name: Fetch private Cargo dependencies
         if: ${{ inputs.private-repos != '' }}
-        uses: $/.github/actions/fetch-cargo-deps
+        uses: $/.github/actions/with-private-git
         with:
-          private_repos: ${{ inputs.private-repos }}
+          private-repos: ${{ inputs.private-repos }}
           token: ${{ steps.nix.outputs.private_token }}
-          dev_shell: .#msrv
+          command: nix develop .#msrv -c cargo fetch --locked
 
       - name: Check MSRV
         run: |

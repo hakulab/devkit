@@ -25,12 +25,13 @@ on:
         default: 'never'
       private-repos:
         description: >-
-          Comma- or newline-separated private flake input repository names under the current owner
+          Comma- or newline-separated private repository names under the current owner for flake
+          inputs and Git dependencies
         type: string
         default: ''
     secrets:
       CI_APP_ID:
-        description: GitHub App client ID used to mint a read-only token for private flake inputs
+        description: GitHub App client ID used to mint a read-only token for private repositories
         required: false
       CI_APP_PRIVATE_KEY:
         description: GitHub App private key paired with CI_APP_ID
@@ -68,11 +69,22 @@ jobs:
           persist-credentials: false
 
       - name: Set up Nix
+        id: nix
         uses: $/.github/actions/setup-nix
         with:
           private_repos: ${{ inputs.private-repos }}
           app_id: ${{ secrets.CI_APP_ID }}
           app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+
+      - name: Sync private dependencies
+        if: ${{ inputs.private-repos != '' }}
+        uses: $/.github/actions/with-private-git
+        with:
+          private-repos: ${{ inputs.private-repos }}
+          token: ${{ steps.nix.outputs.private_token }}
+          command: >-
+            nix develop "$DEV_SHELL" --print-build-logs -c
+            uv --directory "$DIRECTORY" sync --locked
 
       - name: Run tests
         run: |

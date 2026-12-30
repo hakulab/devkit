@@ -1,23 +1,16 @@
 #!/usr/bin/env nu
 
 # ==================================================================================================
-# Fetch Cargo Dependencies
+# With Private Git
 # ==================================================================================================
 
-# Pre-fetch private Cargo git dependencies with slash-bounded HTTP auth headers so Git credentials
-# stay off disk and out of `$GITHUB_ENV`.
+# Run `$env.COMMAND` with slash-bounded HTTP auth headers for `$env.PRIVATE_REPOS` so Git
+# credentials stay off disk and out of `$GITHUB_ENV`.
 def main [] {
   let owner = $env.PRIVATE_REPO_OWNER
-  let token = $env.PRIVATE_REPO_TOKEN
-  let dev_shell = ($env.DEV_SHELL? | default ".")
-
-  let auth_b64 = ($"x-access-token:($token)" | encode base64)
-  let auth_header = $"Authorization: basic ($auth_b64)"
-  print $"::add-mask::($auth_b64)"
-  print $"::add-mask::($auth_header)"
-
   let repos = (
-    $env.PRIVATE_REPOS
+    $env.PRIVATE_REPOS?
+    | default ""
     | lines
     | each {|line| $line | split row "," }
     | flatten
@@ -26,7 +19,23 @@ def main [] {
     | each {|entry| if ($entry | str contains "/") { $entry } else { $"($owner)/($entry)" } }
   )
 
-  let start = ($env.GIT_CONFIG_COUNT? | default "0" | into int)
+  if ($repos | is-empty) {
+    ^bash -euo pipefail -c $env.COMMAND
+    return
+  }
+
+  let token = ($env.PRIVATE_REPO_TOKEN? | default "")
+  if ($token | is-empty) {
+    print "::error::private-repos requires a token. Pass CI_APP_ID and CI_APP_PRIVATE_KEY."
+    exit 1
+  }
+
+  let auth_b64 = ($"x-access-token:($token)" | encode base64)
+  let auth_header = $"Authorization: basic ($auth_b64)"
+  print $"::add-mask::($auth_b64)"
+  print $"::add-mask::($auth_header)"
+
+  let start = ($env.GIT_CONFIG_COUNT? | default -e "0" | into int)
   let keys = (
     $repos
     | each {|repo|
@@ -37,7 +46,7 @@ def main [] {
     }
     | flatten
   )
-  let git_env = (
+  let auth_env = (
     $keys
     | enumerate
     | reduce --fold {} {|item, acc|
@@ -46,17 +55,11 @@ def main [] {
       | insert $"GIT_CONFIG_KEY_($idx)" $item.item
       | insert $"GIT_CONFIG_VALUE_($idx)" $auth_header
     }
-  )
-  let fetch_env = (
-    if ($keys | is-not-empty) {
-      $git_env | insert GIT_CONFIG_COUNT ($start + ($keys | length) | into string)
-    } else {
-      $git_env
-    }
+    | insert GIT_CONFIG_COUNT ($start + ($keys | length) | into string)
     | insert CARGO_NET_GIT_FETCH_WITH_CLI "true"
   )
 
-  with-env $fetch_env {
-    ^nix develop $dev_shell -c cargo fetch --locked
+  with-env $auth_env {
+    ^bash -euo pipefail -c $env.COMMAND
   }
 }
