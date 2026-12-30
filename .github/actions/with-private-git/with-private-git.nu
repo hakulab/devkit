@@ -26,13 +26,7 @@ def main [] {
 
   let token = ($env.PRIVATE_REPO_TOKEN? | default "")
   if ($token | is-empty) {
-    print (
-      [
-        "::error::private-repos is set but token is empty;"
-        "pass CI_APP_ID and CI_APP_PRIVATE_KEY"
-      ]
-      | str join " "
-    )
+    print "::error::private-repos requires a token. Pass CI_APP_ID and CI_APP_PRIVATE_KEY."
     exit 1
   }
 
