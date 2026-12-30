@@ -23,7 +23,7 @@ dk.nuTests {
   runtimeInputs =
     map mkAction [
       "ci-result"
-      "fetch-cargo-deps"
+      "with-private-git"
       "tagged-ci"
     ]
     ++ [

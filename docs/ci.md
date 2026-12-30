@@ -82,7 +82,7 @@ When adding checks, keep these settings on the gate required by the [branch rule
 | `private-repos` | `nix`, `python`, `node`, `rust`     | Comma- or newline-separated private repo names under the current owner (disables niks3)  |
 
 - Even with `macos: never`, Linux `nix.yml` runs `nix flake check --all-systems`, so omit packages from systems their `meta.platforms` excludes.
-- With `private-repos` (or `private_repos`, `app_id`, and `app_private_key` on [`setup-nix`](../.github/actions/setup-nix/action.yml)), list every private flake input (including transitive ones in `flake.lock`) and, on `rust.yml`, every private Cargo git dependency repository. Forward `CI_APP_ID` and `CI_APP_PRIVATE_KEY` for a GitHub App with `contents: read` on those repos (plus `contents: write` on the calling repo when `nix.yml` runs Renovate updates). See [Cache and pin store paths](#cache-and-pin-store-paths).
+- With `private-repos` (or `private_repos`, `app_id`, and `app_private_key` on [`setup-nix`](../.github/actions/setup-nix/action.yml)), list every private flake input, including transitive ones in `flake.lock`, and every private Git dependency repository. `setup-nix` configures Nix flake access and exposes `private_token`, while [`with-private-git`](../.github/actions/with-private-git/action.yml) scopes read-only Git HTTP credentials to those repositories for hooks in `nix.yml`, `uv sync` in `python.yml`, `pnpm install` in `node.yml`, and `cargo fetch` in `rust.yml`, keeping credentials off disk and out of `$GITHUB_ENV`. Custom jobs can compose `setup-nix` and `with-private-git` the same way. Forward `CI_APP_ID` and `CI_APP_PRIVATE_KEY` for a GitHub App with `contents: read` on those repos (plus `contents: write` on the calling repo when `nix.yml` runs Renovate updates). See [Cache and pin store paths](#cache-and-pin-store-paths).
 
 #### Checkout and disk space
 
@@ -178,7 +178,7 @@ If the repository defines a `build` script, add a job running `nix develop -c pn
 
 ### Rust
 
-[`rust.yml`](../.github/workflows/rust.yml) runs Cargo tests, coverage, Linux `cargo doc` and `cargo deny check` (when `deny.toml` exists), and optional `all_features` or `msrv` checks. On Cargo 1.97 or later, deny warnings in `.cargo/config.toml` to keep the build cache valid. Include `llvm-tools-preview` in `rust-toolchain.toml`, and wire `cargo-llvm-cov`, `cargo-deny`, and `devShells.msrv` (derived from `workspace.package.rust-version`) in `flake.nix`.
+[`rust.yml`](../.github/workflows/rust.yml) runs `cargo clippy --locked --all-targets`, Cargo tests, coverage, Linux `cargo doc` and `cargo deny check` (when `deny.toml` exists), and optional `all_features` or `msrv` checks. On Cargo 1.97 or later, deny warnings in `.cargo/config.toml` to keep the build cache valid. Include `llvm-tools-preview` in `rust-toolchain.toml`, and wire `cargo-llvm-cov`, `cargo-deny`, and `devShells.msrv` (derived from `workspace.package.rust-version`) in `flake.nix`.
 
 ```toml
 # .cargo/config.toml
@@ -216,7 +216,7 @@ in
 
 Because `cargo llvm-cov` skips doc tests, coverage mode runs `cargo test --locked --doc` separately. Pass `coverage: false` for a workspace without a library target, where that command fails.
 
-When `private-repos` is set, both the main and `msrv` jobs run [`fetch-cargo-deps`](../.github/actions/fetch-cargo-deps/action.yml) after cache restore to pre-fetch private Cargo git dependencies via `cargo fetch --locked`, keeping Git credentials off disk and out of `$GITHUB_ENV`.
+When `private-repos` is set, both the main and `msrv` jobs run [`with-private-git`](../.github/actions/with-private-git/action.yml) after cache restore to pre-fetch private Cargo git dependencies via `cargo fetch --locked`, keeping Git credentials off disk and out of `$GITHUB_ENV`.
 
 ### Coverage
 
