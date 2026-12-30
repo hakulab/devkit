@@ -23,6 +23,9 @@ outputs:
   niks3_auth_token_script:
     description: Script that prints the niks3 OIDC auth token JSON
     value: ${{ steps.niks3.outputs.auth-token-script }}
+  private_token:
+    description: Read-only GitHub App token minted when private_repos is set
+    value: ${{ steps.private-token.outputs.token }}
 
 runs:
   using: composite

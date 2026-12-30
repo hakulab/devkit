@@ -1,0 +1,28 @@
+name: Fetch private Cargo dependencies
+description: Pre-fetch Cargo dependencies with scoped read-only GitHub App credentials
+
+inputs:
+  private_repos:
+    description: Comma- or newline-separated private repository names under the current owner
+    required: true
+  token:
+    description: Read-only GitHub App token with contents:read on private_repos
+    required: true
+  dev_shell:
+    description: Flake dev shell reference providing Cargo
+    default: '.'
+
+runs:
+  using: composite
+  steps:
+    - name: Install Nushell
+      uses: hustcer/setup-nu@v3
+
+    - name: Fetch Cargo dependencies
+      shell: bash
+      env:
+        PRIVATE_REPOS: ${{ inputs.private_repos }}
+        PRIVATE_REPO_OWNER: ${{ github.repository_owner }}
+        PRIVATE_REPO_TOKEN: ${{ inputs.token }}
+        DEV_SHELL: ${{ inputs.dev_shell }}
+      run: nu "$GITHUB_ACTION_PATH/fetch-cargo-deps.nu"

@@ -84,6 +84,7 @@ testdata
 testlib
 testpaths
 toplevel
+urlmatch
 venv
 wakatime
 worktree

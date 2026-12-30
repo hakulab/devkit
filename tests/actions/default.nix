@@ -20,8 +20,13 @@ let
 in
 dk.nuTests {
   src = ./.;
-  runtimeInputs = map mkAction [
-    "ci-result"
-    "tagged-ci"
-  ];
+  runtimeInputs =
+    map mkAction [
+      "ci-result"
+      "fetch-cargo-deps"
+      "tagged-ci"
+    ]
+    ++ [
+      pkgs.git
+    ];
 }
