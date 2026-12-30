@@ -178,7 +178,7 @@ If the repository defines a `build` script, add a job running `nix develop -c pn
 
 ### Rust
 
-[`rust.yml`](../.github/workflows/rust.yml) runs `cargo clippy --locked --all-targets`, Cargo tests, coverage, Linux `cargo doc` and `cargo deny check` (when `deny.toml` exists), and optional `all_features` or `msrv` checks. On Cargo 1.97 or later, deny warnings in `.cargo/config.toml` to keep the build cache valid. Include `llvm-tools-preview` in `rust-toolchain.toml`, and wire `cargo-llvm-cov`, `cargo-deny`, and `devShells.msrv` (derived from `workspace.package.rust-version`) in `flake.nix`.
+[`rust.yml`](../.github/workflows/rust.yml) runs Cargo tests, coverage, Linux `cargo doc` and `cargo deny check` (when `deny.toml` exists), and optional `all_features` or `msrv` checks. On Cargo 1.97 or later, deny warnings in `.cargo/config.toml` to keep the build cache valid. Include `llvm-tools-preview` in `rust-toolchain.toml`, and wire `cargo-llvm-cov`, `cargo-deny`, and `devShells.msrv` (derived from `workspace.package.rust-version`) in `flake.nix`.
 
 ```toml
 # .cargo/config.toml

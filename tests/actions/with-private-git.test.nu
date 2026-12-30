@@ -144,7 +144,7 @@ def "test authenticates exact repos and blocks prefix-colliding siblings" [] {
 }
 
 def "test propagates non-zero exit code from command" [] {
-  let authed = (run-with-private-git "exit 42" "alpha")
+  let authed = (run-with-private-git "exit 42" "alpha" --extra-env { GIT_CONFIG_COUNT: "" })
   assert equal $authed.exit_code 42
   assert equal $authed.stderr ""
 
@@ -158,6 +158,6 @@ def "test fails fast when token is empty" [] {
   let result = (run-with-private-git "echo should-not-run" "alpha" --token "")
 
   assert equal $result.exit_code 1
-  assert equal $result.stdout ""
-  assert ($result.stderr | str contains "::error::")
+  assert equal $result.stderr ""
+  assert ($result.stdout | str contains "::error::")
 }

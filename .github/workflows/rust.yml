@@ -26,7 +26,7 @@ on:
       private-repos:
         description: >-
           Comma- or newline-separated private repository names under the current owner for flake
-          inputs and Cargo git dependencies
+          inputs and Git dependencies
         type: string
         default: ''
     secrets:
@@ -97,6 +97,7 @@ jobs:
           command: nix develop -c cargo fetch --locked
 
       - name: Run clippy
+        if: ${{ matrix.os == 'macOS' }}
         run: |
           nix develop -c \
             cargo clippy \

@@ -29,7 +29,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - name: Create private flake input token
+    - name: Create private repository token
       id: private-token
       if: ${{ inputs.private_repos != '' }}
       uses: actions/create-github-app-token@v3
@@ -69,7 +69,7 @@ runs:
 
     - name: Set up niks3
       id: niks3
-      # Run only on public repositories without private flake inputs so private store paths are
+      # Run only on public repositories without private repositories so private store paths are
       # never pushed to cache.hakula.xyz and those jobs do not request an OIDC token.
       if: ${{ github.event.repository.visibility == 'public' && inputs.private_repos == '' }}
       # Also covers the action's post step, which pushes the job's builds.

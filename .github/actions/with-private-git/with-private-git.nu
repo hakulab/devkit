@@ -26,7 +26,13 @@ def main [] {
 
   let token = ($env.PRIVATE_REPO_TOKEN? | default "")
   if ($token | is-empty) {
-    print --stderr "::error::private-repos is set but token is empty; pass CI_APP_ID and CI_APP_PRIVATE_KEY"
+    print (
+      [
+        "::error::private-repos is set but token is empty;"
+        "pass CI_APP_ID and CI_APP_PRIVATE_KEY"
+      ]
+      | str join " "
+    )
     exit 1
   }
 
@@ -35,7 +41,7 @@ def main [] {
   print $"::add-mask::($auth_b64)"
   print $"::add-mask::($auth_header)"
 
-  let start = ($env.GIT_CONFIG_COUNT? | default "0" | into int)
+  let start = ($env.GIT_CONFIG_COUNT? | default -e "0" | into int)
   let keys = (
     $repos
     | each {|repo|
