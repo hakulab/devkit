@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [12.5.0] - 2026-12-30
+
+### Added
+
+- _(ci)_ Callers can configure `private-repos` to authenticate private HTTPS Git dependencies across `nix.yml`, `rust.yml`, `python.yml`, and `node.yml` through the new `with-private-git` composite action, which scopes `GIT_CONFIG_*` credentials to each command and keeps them off disk and out of `GITHUB_ENV`. `setup-nix` also exposes its minted GitHub App token via the `private_token` output so custom jobs can reuse it with `with-private-git`. ([#234](https://github.com/hakulab/devkit/pull/234), [#235](https://github.com/hakulab/devkit/pull/235))
+
+[12.5.0]: https://github.com/hakulab/devkit/compare/v12.4.0...v12.5.0
+
 ## [12.4.0] - 2026-12-29
 
 ### Added
