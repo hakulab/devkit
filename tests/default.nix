@@ -15,6 +15,7 @@ let
 in
 {
   config-file = dk.nuTests { src = ./config-file; };
+  env-file = dk.nuTests { src = ./env-file; };
   pin-check = dk.nuTests { src = ./pin-check; };
   test-runner = dk.nuTests { src = ./test-runner; };
 
