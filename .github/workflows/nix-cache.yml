@@ -8,7 +8,7 @@ on:
         type: string
         default: 'ubuntu-latest'
       niks3-server-url:
-        description: Base URL of a static-token niks3 server (overrides default OIDC pinning)
+        description: Base URL of a static-token niks3 server
         type: string
         default: ''
       private-repos:
@@ -18,8 +18,7 @@ on:
         type: string
         default: ''
       tailscale-tags:
-        description: >-
-          Comma-separated Tailscale ACL tags for hosted runners (omitted on self-hosted runners)
+        description: Comma-separated Tailscale ACL tags for hosted runners
         type: string
         default: ''
     secrets:
@@ -76,7 +75,6 @@ jobs:
         id: nix
         uses: $/.github/actions/setup-nix
         with:
-          enable_niks3: ${{ inputs.niks3-server-url == '' && 'true' || 'false' }}
           private_repos: ${{ inputs.private-repos }}
           app_id: ${{ secrets.CI_APP_ID }}
           app_private_key: ${{ secrets.CI_APP_PRIVATE_KEY }}

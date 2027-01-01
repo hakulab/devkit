@@ -9,14 +9,13 @@ inputs:
     description: Base URL of the niks3 server
     default: 'https://niks3.hakula.xyz'
   niks3_bin:
-    description: Path to the niks3 binary (defaults to the bundled niks3)
+    description: Path to the niks3 binary
     default: ''
   auth_token:
-    description: Static niks3 auth token (mutually exclusive with auth_token_script)
+    description: Static niks3 auth token
     default: ''
   auth_token_script:
-    description: >-
-      Shell command that prints the niks3 OIDC auth token JSON (mutually exclusive with auth_token)
+    description: Shell command that prints the niks3 OIDC auth token JSON
     default: ''
 
 runs:
