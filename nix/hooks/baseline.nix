@@ -52,6 +52,7 @@ let
   # Shared hook settings
   # ------------------------------------------------------------------------------------------------
   ruffHook = {
+    args = [ "--force-exclude" ];
     require_serial = true;
     types = [ "file" ];
     types_or = [
@@ -234,17 +235,11 @@ in
         "check"
         "--fix"
       ];
-      args = [
-        "--force-exclude"
-      ];
     };
 
     ruff-format = ruffHook // {
       inherit (config.hooks.ruff) package;
       entry = configEntry config.hooks.ruff-format [ "format" ];
-      args = [
-        "--force-exclude"
-      ];
     };
 
     # ----------------------------------------------------------------------------------------------

@@ -31,7 +31,7 @@ on:
         default: ''
     secrets:
       CI_APP_ID:
-        description: GitHub App client ID used to mint a read-only token for private repositories
+        description: GitHub App client ID for private repositories
         required: false
       CI_APP_PRIVATE_KEY:
         description: GitHub App private key paired with CI_APP_ID

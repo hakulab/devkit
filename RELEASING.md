@@ -13,6 +13,7 @@ Once the [tag workflow] publishes the GitHub Release, verify it and, for a stabl
 Consumers follow the major tag without a PR, so classify each change by its effect on an existing caller and choose the highest version bump the changes require.
 
 - Bump the **major version** when an existing caller's configuration stops working or must change.
+
   - An input, secret, argument, attribute, or flake output is removed, renamed, or newly required.
   - The [minimum nixpkgs release] increases.
   - The `nodeToolchain` upgrades Node.js or pnpm to a new major version, which can put consumers outside their [`devEngines`][dev-engines] ranges.
@@ -21,6 +22,7 @@ Consumers follow the major tag without a PR, so classify each change by its effe
   - The `header` in the shared `cliff.toml` changes. With `--prepend`, an existing header is replaced only if it matches exactly.
 
 - Use a **minor release** for the following changes, which existing callers can adopt without changing their configuration, even when new checks report findings.
+
   - The release introduces or tightens baseline hooks or shared hook defaults.
   - Shared repository settings or the branch ruleset become stricter or looser. A repository picks up those changes when the `github` helper reapplies them.
   - Additions qualify, as do newer tool versions that `lib` selects.
@@ -31,8 +33,8 @@ Consumers follow the major tag without a PR, so classify each change by its effe
 
 When a change affects a path that devkit's own workflows leave untested, watch the next consumer run and roll back if the change breaks it.
 
-- [CI] leaves the `python.yml`, `node.yml`, and `rust.yml` workflows to consumers.
-- The [tag workflow] publishes without release assets and leaves `release.yml` and `nix-cache.yml` to consumers.
+- [CI] exercises only `nix.yml` and `ci-result`, leaving all other reusable workflows to consumers.
+- The [tag workflow] publishes without release assets and exercises only `tagged-ci` and `publish-release`, leaving all other release workflows and actions to consumers.
 
 Once you have approval to move the published tag, point the moving major tag back to the previous working stable release. For example, these commands restore `v3` to `v3.4.0`.
 

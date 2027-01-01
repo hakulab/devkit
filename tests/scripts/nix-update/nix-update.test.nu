@@ -112,6 +112,7 @@ def run-nix-update [
       NIX_UPDATE_TEST_NIX_FILES: ($nix_files | to json --raw)
       NIX_UPDATE_TEST_ACTIONS: ($actions | to json --raw)
       NIX_UPDATE_TEST_GH_RESPONSES: ($gh_responses | to json --raw)
+      GITHUB_ACTIONS: "true"
       PACKAGES: $packages
       APP_SLUG: $app_slug
       HEAD_REF: $repo.branch
@@ -160,6 +161,8 @@ def "test refreshes flake.lock commits only tracked files and pushes" [] {
   let out = (run-nix-update $repo --nix-files $nix_files)
 
   assert equal $out.result.exit_code 0 $out.result.stderr
+  let expected_mask = $"::add-mask::(("x-access-token:ghs_test_token" | encode base64))"
+  assert ($expected_mask in ($out.result.stdout | lines))
   assert equal $out.calls [
     {
       tool: "gh"

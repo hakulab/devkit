@@ -80,7 +80,7 @@ Copy the shared [`.editorconfig`][editorconfig] for native discovery. Keep its M
 
 ### Lint and type-check JavaScript and TypeScript
 
-For a JavaScript or TypeScript project in a subdirectory, set `hooks.eslint.settings.directory` or `hooks.tsc.settings.directory` to its repository-relative path so devkit installs and runs `pnpm` in that directory and scopes each hook's `files` match to it. When `hooks.eslint.settings.directory` is non-root, ESLint runs in whole-project mode (`pass_filenames = false`) against `"."`. For TypeScript projects using project references, set `hooks.tsc.settings.build = true` to run `tsc -b` with `tsconfig.json`.
+For TypeScript projects using project references, set `hooks.tsc.settings.build = true` to run `tsc -b` with `tsconfig.json`. For a project in a subdirectory, set `settings.directory` as described in [Run a lockfile-pinned tool].
 
 ```nix
 hooks = {
@@ -104,7 +104,7 @@ Set `hooks.nu-check.settings.libDirs` to any module directories that scripts `us
 
 ### Type-check Python
 
-mypy checks the `files` that `[tool.mypy]` names, whichever files changed. For a Python project in a subdirectory, set `hooks.mypy.settings.directory` to its repository-relative path so devkit syncs and runs `uv` in that directory and scopes the hook's `files` match to it.
+mypy checks the `files` that `[tool.mypy]` names, whichever files changed. For a Python project in a subdirectory, set `hooks.mypy.settings.directory` as described in [Run a lockfile-pinned tool].
 
 ```nix
 hooks.mypy = {
@@ -151,7 +151,9 @@ Start the repository's `.envrc` with a shell directive so shellcheck can lint it
 
 ESLint and TypeScript use `pnpm-lock.yaml`, and mypy uses `uv.lock`. For hooks that need project dependencies, set the package via `dk.nodeTool` or `dk.uvTool`. Include the matching toolchain in the dev shell to use the same runtime versions interactively.
 
-For a project in a subdirectory, set `hooks.eslint.settings.directory`, `hooks.mypy.settings.directory`, or `hooks.tsc.settings.directory` to its repository-relative path. In subdirectory mode, these hooks run with `pass_filenames = false`, passing `--directory` to `uv` or `--dir` to `pnpm` for dependency installation and execution while scoping `files` to that subdirectory. For a custom whole-project hook, `dk.uvTool` and `dk.nodeTool` accept either a command string or an attribute set with `command` and `directory`.
+For a project in a subdirectory, set `hooks.eslint.settings.directory`, `hooks.mypy.settings.directory`, or `hooks.tsc.settings.directory` to its repository-relative path. Subdirectory mode runs with `pass_filenames = false`, passes `--directory` to `uv` or `--dir` to `pnpm` for installation and execution, scopes `files` to that subdirectory, and runs ESLint in whole-project mode against `"."`.
+
+For a custom whole-project hook, `dk.uvTool` and `dk.nodeTool` accept either a command string or an attribute set with `command` and `directory`.
 
 ```nix
 dk.uvTool {
@@ -195,13 +197,14 @@ Use `required-version` to stop older versions of uv before they rewrite `uv.lock
 
 ## Exclude files
 
-The baseline excludes paths containing a `__fixtures__/`, `fixtures/`, `__snapshots__/`, or `testdata/` component to preserve byte-exact test data (conventional fixture and snapshot directories across ecosystems). Add repository-specific exclusions through `excludes` in `dk.preCommit`.
+The baseline excludes paths containing a `__fixtures__/`, `fixtures/`, `__snapshots__/`, or `testdata/` component to preserve byte-exact test data. Add repository-specific exclusions through `excludes` in `dk.preCommit`.
 
 [ast-grep rules]: ../nix/hooks/rust-conventions/rules/
 [baseline]: ../nix/hooks/baseline.nix
 [dprint-json]: ../dprint.json
 [editorconfig]: ../.editorconfig
 [Nix flake]: flake.md
+[Run a lockfile-pinned tool]: #run-a-lockfile-pinned-tool
 [Rust CI]: ci.md#rust
 [Share modules]: nushell.md#share-modules
 [shared CLI2 config]: ../.markdownlint-cli2.jsonc

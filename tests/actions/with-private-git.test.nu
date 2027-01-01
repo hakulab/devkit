@@ -157,7 +157,9 @@ def "test propagates non-zero exit code from command" [] {
 def "test fails fast when token is empty" [] {
   let result = (run-with-private-git "echo should-not-run" "alpha" --token "")
 
-  assert equal $result.exit_code 1
-  assert equal $result.stderr ""
-  assert ($result.stdout | str contains "::error::")
+  assert equal $result {
+    exit_code: 1
+    stdout: "::error::private-repos requires a token. Pass CI_APP_ID and CI_APP_PRIVATE_KEY.\n"
+    stderr: ""
+  }
 }
