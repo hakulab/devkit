@@ -250,14 +250,6 @@ in
     # ----------------------------------------------------------------------------------------------
     # Rust
     # ----------------------------------------------------------------------------------------------
-    clippy = {
-      settings = {
-        denyWarnings = true;
-        extraArgs = "--locked --all-targets";
-        offline = false;
-      };
-    };
-
     rust-conventions = {
       package = pkgs.ast-grep;
       entry = "${lib.getExe config.hooks.rust-conventions.package} scan";

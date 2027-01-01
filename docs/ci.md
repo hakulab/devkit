@@ -50,17 +50,17 @@ When adding checks, keep these settings on the gate required by the [branch rule
 
 ## Configure reusable workflows
 
-| Job                                    | Scope                                               | Guide                      |
-| -------------------------------------- | --------------------------------------------------- | -------------------------- |
-| [Nix][nix-yml]                         | Flake checks, hooks, and Renovate Nix updates       | [Nix checks], [Nix hashes] |
-| [Python][python-yml]                   | Python tests and coverage                           | [Python]                   |
-| [Node][node-yml]                       | Node tests and coverage                             | [Node]                     |
-| [Rust][rust-yml]                       | Cargo tests, coverage, docs, dependencies, and MSRV | [Rust]                     |
-| [Workers deploy][workers-deploy-yml]   | Default-branch Cloudflare Workers deployment        | [Workers]                  |
-| [Workers preview][workers-preview-yml] | Pull request Workers preview and sticky comment     | [Previews]                 |
-| [Workers cleanup][workers-cleanup-yml] | Pull request Workers preview cleanup                | [Previews]                 |
-| Project job                            | Project builds, packaging, or native Windows checks | [Project jobs]             |
-| [CI Result]                            | One required status for all check jobs              | [Set up CI]                |
+| Job                                    | Scope                                                       | Guide                      |
+| -------------------------------------- | ----------------------------------------------------------- | -------------------------- |
+| [Nix][nix-yml]                         | Flake checks, hooks, and Renovate Nix updates               | [Nix checks], [Nix hashes] |
+| [Python][python-yml]                   | Python tests and coverage                                   | [Python]                   |
+| [Node][node-yml]                       | Node tests and coverage                                     | [Node]                     |
+| [Rust][rust-yml]                       | Clippy, Cargo tests, coverage, docs, dependencies, and MSRV | [Rust]                     |
+| [Workers deploy][workers-deploy-yml]   | Default-branch Cloudflare Workers deployment                | [Workers]                  |
+| [Workers preview][workers-preview-yml] | Pull request Workers preview and sticky comment             | [Previews]                 |
+| [Workers cleanup][workers-cleanup-yml] | Pull request Workers preview cleanup                        | [Previews]                 |
+| Project job                            | Project builds, packaging, or native Windows checks         | [Project jobs]             |
+| [CI Result]                            | One required status for all check jobs                      | [Set up CI]                |
 
 ### Shared permissions and inputs
 
@@ -87,7 +87,7 @@ When adding checks, keep these settings on the gate required by the [branch rule
 #### Checkout and disk space
 
 - On GitHub-hosted Linux runners, `nix.yml` and `rust.yml` run [`free-disk-space`][free-disk-space], so supply any [removed preinstalled tools] through Nix.
-- On `nix.yml`, `sparse-checkout` uses non-cone patterns (`/*` followed by `!/payload/`); mirror the exclusions locally to keep large tracked payloads out of the Nix store. Pass `submodules: true` for first-level submodules.
+- On `nix.yml`, `sparse-checkout` uses non-cone patterns (`/*` followed by `!/payload/`). Mirror the exclusions locally to keep large tracked payloads out of the Nix store. Pass `submodules: true` for first-level submodules.
 - Shared checkouts discard Git credentials, so authenticated Git steps must supply their own.
 
 ### Self-hosted Linux runners
@@ -190,7 +190,7 @@ If the repository defines a `build` script, add a job running `nix develop -c pn
 
 ### Rust
 
-[`rust.yml`][rust-yml] runs Cargo tests, coverage, Linux `cargo doc` and `cargo deny check` (when `deny.toml` exists), and optional `all_features` or `msrv` checks. On Cargo 1.97 or later, deny warnings in `.cargo/config.toml` to keep the build cache valid. Include `llvm-tools-preview` in `rust-toolchain.toml`, and wire `cargo-llvm-cov`, `cargo-deny`, and `devShells.msrv` (derived from `workspace.package.rust-version`) in `flake.nix`.
+[`rust.yml`][rust-yml] runs `cargo clippy`, Cargo tests, coverage, Linux `cargo doc` and `cargo deny check` (when `deny.toml` exists), and optional `all_features` or `msrv` checks. It leaves warning policy to repository configuration without passing `-D warnings`. Configure lint levels in `Cargo.toml` `[lints]` and deny warnings in `.cargo/config.toml` on Cargo 1.97 or later to keep the build cache valid, or in `Cargo.toml` `[lints]` on earlier toolchains. Include `clippy` and `llvm-tools-preview` in `rust-toolchain.toml`, and wire `cargo-llvm-cov`, `cargo-deny`, and `devShells.msrv` (derived from `workspace.package.rust-version`) in `flake.nix`.
 
 ```toml
 # .cargo/config.toml
