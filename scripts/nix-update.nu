@@ -114,7 +114,9 @@ def main [] {
     $"x-access-token:($token)"
     | encode base64
   )
-  print $"::add-mask::($auth_header)"
+  if ($env.GITHUB_ACTIONS? | default "") == "true" {
+    print $"::add-mask::($auth_header)"
+  }
 
   with-env {
     GIT_CONFIG_COUNT: "1"

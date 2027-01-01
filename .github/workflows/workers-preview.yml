@@ -16,7 +16,7 @@ on:
         type: string
         default: ''
       artifact-path:
-        description: Destination path for the downloaded artifact, defaulting to <directory>/dist
+        description: Destination path for the downloaded artifact (defaults to <directory>/dist)
         type: string
         default: ''
     secrets:

@@ -4,19 +4,11 @@
 
 use std/assert
 use std-rfc/str
-use test-runner.testlib.nu [run-script run-script-or-bin]
+use test-runner.testlib.nu [run-script]
 
 def write-script [name: string, body: string]: nothing -> path {
   let path = $env.TMPDIR | path join $name
   $body | save --raw --force $path
-  $path
-}
-
-def write-executable [dir: path, name: string, body: string]: nothing -> path {
-  mkdir $dir
-  let path = $dir | path join $name
-  $"#!($nu.current-exe) --no-config-file\n($body)" | save --raw --force $path
-  ^chmod +x $path
   $path
 }
 
@@ -155,76 +147,4 @@ def "test run-script runs standalone scripts when library directories are empty 
   assert equal $empty_list $expected "empty list"
   assert equal $empty_string $expected "empty string"
   assert equal $unset $expected "unset"
-}
-
-def "test run-script-or-bin runs fallback on PATH with args stdin and exit status" [] {
-  let bin_dir = $env.TMPDIR | path join "bin"
-  write-executable $bin_dir "fallback-bin" (
-    '
-    def --wrapped main [...args: string] {
-      let input = ^cat | into binary | decode utf-8
-      {
-        args: $args
-        stdin: $input
-      }
-      | to json --raw
-      | print
-      print -e "fallback stderr"
-      exit 7
-    }
-    '
-    | str dedent
-  )
-  let missing = $env.TMPDIR | path join "missing.nu"
-
-  let result = with-env {PATH: ($env.PATH | prepend $bin_dir)} {
-    "payload\n"
-    | run-script-or-bin $missing "fallback-bin" pos1 --help --flag value
-  }
-
-  assert equal $result.exit_code 7
-  assert equal $result.stderr "fallback stderr\n"
-  assert equal ($result.stdout | from json) {
-    args: ["pos1" "--help" "--flag" "value"]
-    stdin: "payload\n"
-  }
-}
-
-def "test run-script-or-bin runs existing script instead of fallback binary" [] {
-  let script = write-script "real.nu" (
-    '
-    def main [] {
-      print "from-script"
-    }
-    '
-    | str dedent
-  )
-  let bin_dir = $env.TMPDIR | path join "bin"
-  write-executable $bin_dir "fallback-bin" (
-    '
-    def main [] {
-      print "from-fallback"
-    }
-    '
-    | str dedent
-  )
-
-  let result = with-env {PATH: ($env.PATH | prepend $bin_dir)} {
-    run-script-or-bin $script "fallback-bin"
-  }
-
-  assert equal $result {
-    stdout: "from-script\n"
-    stderr: ""
-    exit_code: 0
-  }
-}
-
-def "test run-script-or-bin fails through run-script when script is missing and bin is null" [] {
-  let missing = $env.TMPDIR | path join "missing.nu"
-
-  let result = run-script-or-bin $missing null
-
-  assert ($result.exit_code != 0)
-  assert ($result.stderr | is-not-empty)
 }

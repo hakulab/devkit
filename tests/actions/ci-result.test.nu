@@ -3,7 +3,7 @@
 # ==================================================================================================
 
 use std/assert
-use test-runner.testlib.nu [run-script-or-bin]
+use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../.github/actions/ci-result/ci-result.nu"
 
@@ -61,7 +61,11 @@ def run-ci-result [
       GITHUB_RUN_ID: "42"
       GATE_ID: $gate_id
     } {
-      run-script-or-bin $SCRIPT "ci-result"
+      if ($SCRIPT | path exists) {
+        run-script $SCRIPT
+      } else {
+        ^ci-result | complete
+      }
     }
   )
   let calls = if ($log | path exists) {

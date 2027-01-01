@@ -3,7 +3,7 @@
 # ==================================================================================================
 
 use std/assert
-use test-runner.testlib.nu [run-script-or-bin]
+use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../.github/actions/tagged-ci/tagged-ci.nu"
 const READ_RUNS_ERROR = (
@@ -39,7 +39,11 @@ def run-tagged-ci [
       GITHUB_REF_NAME: $ref_name
       TAGGED_CI_POLL_INTERVAL: "10ms"
     } {
-      run-script-or-bin $SCRIPT "tagged-ci"
+      if ($SCRIPT | path exists) {
+        run-script $SCRIPT
+      } else {
+        ^tagged-ci | complete
+      }
     }
   )
   let calls = if ($log | path exists) {
@@ -210,6 +214,7 @@ def "test reports an error when gh api fails" [] {
 def "test reports an error when gh api returns an unreadable response" [] {
   let cases = [
     [name stdout];
+    ["empty stdout" ""]
     ["invalid json" "{invalid"]
     ["missing workflow_runs" "[{}]"]
     ["null workflow_runs" '[{"workflow_runs": null}]']

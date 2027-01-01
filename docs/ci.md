@@ -85,7 +85,7 @@ Even with `macos: never`, Linux `nix.yml` runs `nix flake check --all-systems`, 
 
 #### Private repositories
 
-- List every private flake input, including transitive ones in `flake.lock`, and every private Git dependency repository in `private-repos`, or pass `private_repos`, `app_id`, and `app_private_key` to [`setup-nix`][setup-nix].
+- List every private flake input, including transitive ones in `flake.lock`, and every private Git dependency repository in `private-repos` (or in `private_repos` alongside `app_id` and `app_private_key` on [`setup-nix`][setup-nix]).
 - Forward `CI_APP_ID` and `CI_APP_PRIVATE_KEY` for a GitHub App with `contents: read` on those repositories, plus `contents: write` on the calling repository when `nix.yml` runs Renovate updates.
 - `setup-nix` configures Nix flake access and exposes `private_token`, while [`with-private-git`][with-private-git] scopes read-only Git HTTP credentials to those repositories for hooks in `nix.yml`, `uv sync` in `python.yml`, `pnpm install` in `node.yml`, and `cargo fetch` in `rust.yml`, keeping credentials off disk and out of `$GITHUB_ENV`.
 - Custom jobs can compose `setup-nix` and `with-private-git` the same way. See [Cache and pin store paths] for how `private-repos` affects binary-cache pushes.
@@ -146,7 +146,7 @@ Keep builds, packaging, and native Windows checks in repository-owned jobs, runn
 
 - Use the check subject as the job ID, and set `name` to `<Subject> Check` with `(${{ matrix.os }})` for an OS matrix.
 - Keep tool flags in tool configuration so local runs match CI, leaving only `--locked` and `--frozen-lockfile` on the command line.
-- Put a check in `nix flake check` only when it runs offline, needs no build cache, and uses Nix-supplied dependencies without a maintained fixed-output hash, as `dk.nuTests` does for [Nushell tests]. Keep published packages in `checks` when Renovate [refreshes their hashes][Renovate hash refreshes] so stale hashes fail before merge.
+- Put a check in `nix flake check` only when it runs offline, needs no build cache, and uses Nix-supplied dependencies without a maintained fixed-output hash (`dk.nuTests` meets these conditions for [Nushell tests]). Keep published packages in `checks` when Renovate [refreshes their hashes][Renovate hash refreshes] so stale hashes fail before merge.
 
 ## Refresh Nix hashes
 

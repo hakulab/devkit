@@ -3,7 +3,7 @@
 # ==================================================================================================
 
 use std/assert
-use test-runner.testlib.nu [run-script-or-bin]
+use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../../scripts/workers.nu"
 const REPO = "example/site"
@@ -123,7 +123,11 @@ def run-workers [
       GITHUB_SHA: $sha
       RUNNER_TEMP: $runner_temp
     } {
-      run-script-or-bin $SCRIPT "workers"
+      if ($SCRIPT | path exists) {
+        run-script $SCRIPT
+      } else {
+        ^workers | complete
+      }
     }
   )
 
@@ -483,55 +487,62 @@ def "test deletes pull request preview with install" [] {
   assert equal $out.outputs ["applied=true"]
 }
 
-def "test handles wrangler cleanup error codes" [] {
+def "test treats wrangler 10025 cleanup error as applied" [] {
   let event = (pr-event --action "closed")
   let gh = {"repos/example/site/pulls/42": {state: "closed"}}
-  let cases = [
-    {
-      name: "missing-preview"
-      code: 10025
+  let pnpm = {
+    exec: {
+      wrangler_output: [
+        {
+          type: "command-failed"
+          code: 10025
+        }
+      ]
       stderr: "Preview does not exist\n"
-      pnpm_exit: 1
-      expected_exit: 0
-      expected_outputs: ["applied=true"]
+      exit_code: 1
     }
-    {
-      name: "other-error"
-      code: 10000
-      stderr: "Authentication error\n"
-      pnpm_exit: 7
-      expected_exit: 7
-      expected_outputs: []
-    }
-  ]
-
-  for case in $cases {
-    let pnpm = {
-      exec: {
-        wrangler_output: [
-          {
-            type: "command-failed"
-            code: $case.code
-          }
-        ]
-        stderr: $case.stderr
-        exit_code: $case.pnpm_exit
-      }
-    }
-
-    let out = (
-      run-workers
-        --case-dir $case.name
-        --event-name "pull_request"
-        --event $event
-        --gh-responses $gh
-        --pnpm-responses $pnpm
-    )
-
-    assert equal $out.result.exit_code $case.expected_exit $"($case.name): ($out.result.stderr)"
-    assert str contains $out.result.stderr ($case.stderr | str trim) $case.name
-    assert equal $out.outputs $case.expected_outputs $case.name
   }
+
+  let out = (
+    run-workers
+      --event-name "pull_request"
+      --event $event
+      --gh-responses $gh
+      --pnpm-responses $pnpm
+  )
+  assert equal $out.result.exit_code 0 $out.result.stderr
+
+  assert str contains $out.result.stderr "Preview does not exist"
+  assert equal $out.outputs ["applied=true"]
+}
+
+def "test fails cleanup on non-10025 wrangler error" [] {
+  let event = (pr-event --action "closed")
+  let gh = {"repos/example/site/pulls/42": {state: "closed"}}
+  let pnpm = {
+    exec: {
+      wrangler_output: [
+        {
+          type: "command-failed"
+          code: 10000
+        }
+      ]
+      stderr: "Authentication error\n"
+      exit_code: 7
+    }
+  }
+
+  let out = (
+    run-workers
+      --event-name "pull_request"
+      --event $event
+      --gh-responses $gh
+      --pnpm-responses $pnpm
+  )
+
+  assert equal $out.result.exit_code 7
+  assert str contains $out.result.stderr "Authentication error"
+  assert equal $out.outputs []
 }
 
 def "test fails cleanup when pnpm install fails" [] {

@@ -4,7 +4,7 @@
 
 use std/assert
 use std-rfc/str
-use test-runner.testlib.nu [run-script-or-bin]
+use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../.github/actions/with-private-git/with-private-git.nu"
 
@@ -26,7 +26,11 @@ def run-with-private-git [
   )
 
   with-env $run_env {
-    run-script-or-bin $SCRIPT "with-private-git"
+    if ($SCRIPT | path exists) {
+      run-script $SCRIPT
+    } else {
+      ^with-private-git | complete
+    }
   }
 }
 

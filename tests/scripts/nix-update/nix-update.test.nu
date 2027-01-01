@@ -4,7 +4,7 @@
 
 use std/assert
 use std-rfc/str
-use test-runner.testlib.nu [run-script-or-bin]
+use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../../scripts/nix-update.nu"
 
@@ -96,8 +96,11 @@ def run-nix-update [
   let log = ($repo.root | path join "calls.jsonl")
   rm -f $log
 
-  # Resolve before prepending NU_TEST_STUBS so nix-update.stub.nu does not shadow the packaged bin.
-  let fallback_bin = which nix-update | get -o 0.path
+  let script_bin = if ($SCRIPT | path exists) {
+    null
+  } else {
+    which nix-update | get 0.path
+  }
   let path = ($env.PATH | prepend $env.NU_TEST_STUBS)
 
   let result = (
@@ -109,13 +112,18 @@ def run-nix-update [
       NIX_UPDATE_TEST_NIX_FILES: ($nix_files | to json --raw)
       NIX_UPDATE_TEST_ACTIONS: ($actions | to json --raw)
       NIX_UPDATE_TEST_GH_RESPONSES: ($gh_responses | to json --raw)
+      GITHUB_ACTIONS: "true"
       PACKAGES: $packages
       APP_SLUG: $app_slug
       HEAD_REF: $repo.branch
       GH_TOKEN: "ghs_test_token"
     } {
       cd $repo.work
-      run-script-or-bin $SCRIPT $fallback_bin
+      if $script_bin == null {
+        run-script $SCRIPT
+      } else {
+        ^$script_bin | complete
+      }
     }
   )
 

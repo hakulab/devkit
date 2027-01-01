@@ -20,17 +20,3 @@ export def --wrapped run-script [script: path, ...args: string]: any -> record {
   | ^$nu.current-exe --no-config-file ...$include_args $script ...$args
   | complete
 }
-
-# Run a checked-in Nushell script, or `bin` when the script path does not exist.
-export def --wrapped run-script-or-bin [
-  script: path
-  bin: oneof<string, nothing>
-  ...args: string
-]: any -> record {
-  let input = $in
-  if (not ($script | path exists)) and ($bin != null) {
-    return ($input | ^$bin ...$args | complete)
-  }
-
-  $input | run-script $script ...$args
-}

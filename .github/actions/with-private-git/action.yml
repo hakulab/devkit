@@ -3,13 +3,15 @@ description: Run a command with scoped read-only GitHub App HTTP Git credentials
 
 inputs:
   command:
-    description: Shell command to run
+    description: Shell command to run (executed via `bash -euo pipefail -c`)
     required: true
   private-repos:
     description: Comma- or newline-separated private repository names under the current owner
     default: ''
   token:
-    description: Read-only GitHub App token for private repositories
+    description: >-
+      Read-only GitHub App token with contents:read on private-repos (required when private-repos
+      is set)
     default: ''
 
 runs:
