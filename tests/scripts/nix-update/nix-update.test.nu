@@ -4,7 +4,7 @@
 
 use std/assert
 use std-rfc/str
-use test-runner.testlib.nu [run-script]
+use test-runner.testlib.nu [run-script-or-bin]
 
 const SCRIPT = path self "../../../scripts/nix-update.nu"
 
@@ -96,11 +96,8 @@ def run-nix-update [
   let log = ($repo.root | path join "calls.jsonl")
   rm -f $log
 
-  let script_bin = if ($SCRIPT | path exists) {
-    null
-  } else {
-    which nix-update | get 0.path
-  }
+  # Resolve before prepending NU_TEST_STUBS so nix-update.stub.nu does not shadow the packaged bin.
+  let fallback_bin = which nix-update | get -o 0.path
   let path = ($env.PATH | prepend $env.NU_TEST_STUBS)
 
   let result = (
@@ -118,11 +115,7 @@ def run-nix-update [
       GH_TOKEN: "ghs_test_token"
     } {
       cd $repo.work
-      if $script_bin == null {
-        run-script $SCRIPT
-      } else {
-        ^$script_bin | complete
-      }
+      run-script-or-bin $SCRIPT $fallback_bin
     }
   )
 
@@ -160,6 +153,8 @@ def "test refreshes flake.lock commits only tracked files and pushes" [] {
   let out = (run-nix-update $repo --nix-files $nix_files)
 
   assert equal $out.result.exit_code 0 $out.result.stderr
+  let expected_mask = $"::add-mask::(("x-access-token:ghs_test_token" | encode base64))"
+  assert ($expected_mask in ($out.result.stdout | lines))
   assert equal $out.calls [
     {
       tool: "gh"

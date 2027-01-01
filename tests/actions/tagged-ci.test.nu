@@ -3,9 +3,12 @@
 # ==================================================================================================
 
 use std/assert
-use test-runner.testlib.nu [run-script]
+use test-runner.testlib.nu [run-script-or-bin]
 
 const SCRIPT = path self "../../.github/actions/tagged-ci/tagged-ci.nu"
+const READ_RUNS_ERROR = (
+  "::error::Could not read the runs of .github/workflows/ci.yml, which tagged-ci waits for."
+)
 
 def run-tagged-ci [
   responses: list<record>
@@ -36,11 +39,7 @@ def run-tagged-ci [
       GITHUB_REF_NAME: $ref_name
       TAGGED_CI_POLL_INTERVAL: "10ms"
     } {
-      if ($SCRIPT | path exists) {
-        run-script $SCRIPT
-      } else {
-        ^tagged-ci | complete
-      }
+      run-script-or-bin $SCRIPT "tagged-ci"
     }
   )
   let calls = if ($log | path exists) {
@@ -201,50 +200,19 @@ def "test reports an error when gh api fails" [] {
     ]
   )
 
-  let expected = (
-    [
-      "::error::Could not read the runs of .github/workflows/ci.yml,"
-      "which tagged-ci waits for."
-    ]
-    | str join " "
-  )
   assert equal $out.result {
     exit_code: 1
-    stdout: $"($expected)\n"
+    stdout: $"($READ_RUNS_ERROR)\n"
     stderr: "HTTP 404\n"
   }
 }
 
-def "test reports an error when gh api returns invalid or empty json" [] {
-  let expected = (
-    [
-      "::error::Could not read the runs of .github/workflows/ci.yml,"
-      "which tagged-ci waits for."
-    ]
-    | str join " "
-  )
-
+def "test reports an error when gh api returns an unreadable response" [] {
   let cases = [
-    {
-      name: "empty stdout"
-      stdout: ""
-    }
-    {
-      name: "null json"
-      stdout: "null"
-    }
-    {
-      name: "plain text"
-      stdout: "not json"
-    }
-    {
-      name: "unexpected object"
-      stdout: "{}"
-    }
-    {
-      name: "page missing workflow_runs"
-      stdout: "[{}]"
-    }
+    [name stdout];
+    ["invalid json" "{invalid"]
+    ["missing workflow_runs" "[{}]"]
+    ["null workflow_runs" '[{"workflow_runs": null}]']
   ]
 
   for case in $cases {
@@ -259,7 +227,7 @@ def "test reports an error when gh api returns invalid or empty json" [] {
 
     assert equal $out.result {
       exit_code: 1
-      stdout: $"($expected)\n"
+      stdout: $"($READ_RUNS_ERROR)\n"
       stderr: ""
     } $case.name
   }

@@ -3,7 +3,7 @@
 # ==================================================================================================
 
 use std/assert
-use test-runner.testlib.nu [run-script]
+use test-runner.testlib.nu [run-script-or-bin]
 
 const SCRIPT = path self "../../../scripts/workers.nu"
 const REPO = "example/site"
@@ -13,6 +13,31 @@ const OTHER_SHA = "fedcba9876543210fedcba9876543210fedcba98"
 # --------------------------------------------------------------------------------------------------
 # Helpers
 # --------------------------------------------------------------------------------------------------
+
+def git-call []: nothing -> record {
+  {
+    tool: "git"
+    args: ["rev-parse" "HEAD"]
+  }
+}
+
+def gh-call [endpoint: string]: nothing -> record {
+  {
+    tool: "gh"
+    args: ["api" $endpoint]
+    has_gh_token: true
+  }
+}
+
+def pnpm-call [args: list<string>]: nothing -> record {
+  {
+    tool: "pnpm"
+    args: $args
+    has_gh_token: false
+    has_steps_env: false
+    has_cf_token: true
+  }
+}
 
 def pr-event [
   --action: string = "synchronize"
@@ -98,11 +123,7 @@ def run-workers [
       GITHUB_SHA: $sha
       RUNNER_TEMP: $runner_temp
     } {
-      if ($SCRIPT | path exists) {
-        run-script $SCRIPT
-      } else {
-        ^workers | complete
-      }
+      run-script-or-bin $SCRIPT "workers"
     }
   )
 
@@ -138,15 +159,8 @@ def "test deploys branch directly without install" [] {
 
   assert equal $out.result.stderr ""
   assert equal $out.calls [
-    {
-      tool: "git"
-      args: ["rev-parse" "HEAD"]
-    }
-    {
-      tool: "gh"
-      args: ["api" "repos/example/site/git/ref/heads/main"]
-      has_gh_token: true
-    }
+    (git-call)
+    (gh-call "repos/example/site/git/ref/heads/main")
     {
       tool: "nix"
       args: ["develop" "--print-build-logs"]
@@ -154,13 +168,7 @@ def "test deploys branch directly without install" [] {
       has_gh_token: false
       has_steps_env: false
     }
-    {
-      tool: "pnpm"
-      args: ["--dir" "site" "run" "deploy" "--env=production"]
-      has_gh_token: false
-      has_steps_env: false
-      has_cf_token: true
-    }
+    (pnpm-call ["--dir" "site" "run" "deploy" "--env=production"])
   ]
   assert equal $out.outputs ["applied=true"]
 }
@@ -180,15 +188,8 @@ def "test deploys branch with install, migrations, and dev shell" [] {
 
   assert equal $out.result.stderr ""
   assert equal $out.calls [
-    {
-      tool: "git"
-      args: ["rev-parse" "HEAD"]
-    }
-    {
-      tool: "gh"
-      args: ["api" "repos/example/site/git/ref/heads/main"]
-      has_gh_token: true
-    }
+    (git-call)
+    (gh-call "repos/example/site/git/ref/heads/main")
     {
       tool: "nix"
       args: ["develop" ".#web" "--print-build-logs"]
@@ -196,16 +197,9 @@ def "test deploys branch with install, migrations, and dev shell" [] {
       has_gh_token: false
       has_steps_env: true
     }
-    {
-      tool: "pnpm"
-      args: ["--dir" "apps/worker" "install" "--frozen-lockfile"]
-      has_gh_token: false
-      has_steps_env: false
-      has_cf_token: true
-    }
-    {
-      tool: "pnpm"
-      args: [
+    (pnpm-call ["--dir" "apps/worker" "install" "--frozen-lockfile"])
+    (
+      pnpm-call [
         "--dir"
         "apps/worker"
         "exec"
@@ -218,17 +212,8 @@ def "test deploys branch with install, migrations, and dev shell" [] {
         # Nushell's script CLI splices an empty `--flag=` value as `--flag=""`.
         '--env=""'
       ]
-      has_gh_token: false
-      has_steps_env: false
-      has_cf_token: true
-    }
-    {
-      tool: "pnpm"
-      args: ["--dir" "apps/worker" "run" "deploy" '--env=""']
-      has_gh_token: false
-      has_steps_env: false
-      has_cf_token: true
-    }
+    )
+    (pnpm-call ["--dir" "apps/worker" "run" "deploy" '--env=""'])
   ]
   assert equal $out.outputs ["applied=true"]
 }
@@ -246,15 +231,8 @@ def "test skips branch deploy when head moved" [] {
   let notice = $"::notice::Skipping deploy because the branch moved on to ($OTHER_SHA)"
   assert str contains $out.result.stdout $notice
   assert equal $out.calls [
-    {
-      tool: "git"
-      args: ["rev-parse" "HEAD"]
-    }
-    {
-      tool: "gh"
-      args: ["api" "repos/example/site/git/ref/heads/main"]
-      has_gh_token: true
-    }
+    (git-call)
+    (gh-call "repos/example/site/git/ref/heads/main")
   ]
   assert equal $out.outputs []
 }
@@ -296,15 +274,8 @@ def "test deploys pull request preview with install" [] {
 
   assert equal $out.result.stderr ""
   assert equal $out.calls [
-    {
-      tool: "git"
-      args: ["rev-parse" "HEAD"]
-    }
-    {
-      tool: "gh"
-      args: ["api" "repos/example/site/pulls/42"]
-      has_gh_token: true
-    }
+    (git-call)
+    (gh-call "repos/example/site/pulls/42")
     {
       tool: "nix"
       args: ["develop" "--print-build-logs"]
@@ -312,16 +283,9 @@ def "test deploys pull request preview with install" [] {
       has_gh_token: false
       has_steps_env: true
     }
-    {
-      tool: "pnpm"
-      args: ["--dir" "docs" "install" "--frozen-lockfile"]
-      has_gh_token: false
-      has_steps_env: false
-      has_cf_token: true
-    }
-    {
-      tool: "pnpm"
-      args: [
+    (pnpm-call ["--dir" "docs" "install" "--frozen-lockfile"])
+    (
+      pnpm-call [
         "--dir"
         "docs"
         "exec"
@@ -332,10 +296,7 @@ def "test deploys pull request preview with install" [] {
         "--message"
         $"PR #42 @ ($SHA)"
       ]
-      has_gh_token: false
-      has_steps_env: false
-      has_cf_token: true
-    }
+    )
   ]
   let deploy_times = (
     $out.outputs
@@ -417,27 +378,18 @@ def "test cleans up temp file when wrangler preview fails" [] {
 }
 
 def "test skips ineligible or stale pull request previews" [] {
-  let git_call = {
-    tool: "git"
-    args: ["rev-parse" "HEAD"]
-  }
-  let gh_call = {
-    tool: "gh"
-    args: ["api" "repos/example/site/pulls/42"]
-    has_gh_token: true
-  }
   let cases = [
     {
       name: "fork-pr"
       event: (pr-event --head-repo "other/site")
       gh: {}
-      expected_calls: [$git_call]
+      expected_calls: [(git-call)]
     }
     {
       name: "dependabot-pr"
       event: (pr-event --login "dependabot[bot]")
       gh: {}
-      expected_calls: [$git_call]
+      expected_calls: [(git-call)]
     }
     {
       name: "stale-sha"
@@ -448,7 +400,10 @@ def "test skips ineligible or stale pull request previews" [] {
           head: {sha: $OTHER_SHA}
         }
       }
-      expected_calls: [$git_call $gh_call]
+      expected_calls: [
+        (git-call)
+        (gh-call "repos/example/site/pulls/42")
+      ]
     }
     {
       name: "closed-pr"
@@ -459,7 +414,10 @@ def "test skips ineligible or stale pull request previews" [] {
           head: {sha: $SHA}
         }
       }
-      expected_calls: [$git_call $gh_call]
+      expected_calls: [
+        (git-call)
+        (gh-call "repos/example/site/pulls/42")
+      ]
     }
   ]
 
@@ -498,15 +456,8 @@ def "test deletes pull request preview with install" [] {
 
   assert equal $out.result.stderr ""
   assert equal $out.calls [
-    {
-      tool: "git"
-      args: ["rev-parse" "HEAD"]
-    }
-    {
-      tool: "gh"
-      args: ["api" "repos/example/site/pulls/42"]
-      has_gh_token: true
-    }
+    (git-call)
+    (gh-call "repos/example/site/pulls/42")
     {
       tool: "nix"
       args: ["develop" "--print-build-logs"]
@@ -514,16 +465,9 @@ def "test deletes pull request preview with install" [] {
       has_gh_token: false
       has_steps_env: true
     }
-    {
-      tool: "pnpm"
-      args: ["--dir" "." "install" "--frozen-lockfile"]
-      has_gh_token: false
-      has_steps_env: false
-      has_cf_token: true
-    }
-    {
-      tool: "pnpm"
-      args: [
+    (pnpm-call ["--dir" "." "install" "--frozen-lockfile"])
+    (
+      pnpm-call [
         "--dir"
         "."
         "exec"
@@ -534,70 +478,60 @@ def "test deletes pull request preview with install" [] {
         "pr-42"
         "--skip-confirmation"
       ]
-      has_gh_token: false
-      has_steps_env: false
-      has_cf_token: true
-    }
+    )
   ]
   assert equal $out.outputs ["applied=true"]
 }
 
-def "test treats wrangler 10025 cleanup error as applied" [] {
+def "test handles wrangler cleanup error codes" [] {
   let event = (pr-event --action "closed")
   let gh = {"repos/example/site/pulls/42": {state: "closed"}}
-  let pnpm = {
-    exec: {
-      wrangler_output: [
-        {
-          type: "command-failed"
-          code: 10025
-        }
-      ]
+  let cases = [
+    {
+      name: "missing-preview"
+      code: 10025
       stderr: "Preview does not exist\n"
-      exit_code: 1
+      pnpm_exit: 1
+      expected_exit: 0
+      expected_outputs: ["applied=true"]
     }
-  }
-
-  let out = (
-    run-workers
-      --event-name "pull_request"
-      --event $event
-      --gh-responses $gh
-      --pnpm-responses $pnpm
-  )
-  assert equal $out.result.exit_code 0 $out.result.stderr
-
-  assert str contains $out.result.stderr "Preview does not exist"
-  assert equal $out.outputs ["applied=true"]
-}
-
-def "test fails cleanup on non-10025 wrangler error" [] {
-  let event = (pr-event --action "closed")
-  let gh = {"repos/example/site/pulls/42": {state: "closed"}}
-  let pnpm = {
-    exec: {
-      wrangler_output: [
-        {
-          type: "command-failed"
-          code: 10000
-        }
-      ]
+    {
+      name: "other-error"
+      code: 10000
       stderr: "Authentication error\n"
-      exit_code: 7
+      pnpm_exit: 7
+      expected_exit: 7
+      expected_outputs: []
     }
+  ]
+
+  for case in $cases {
+    let pnpm = {
+      exec: {
+        wrangler_output: [
+          {
+            type: "command-failed"
+            code: $case.code
+          }
+        ]
+        stderr: $case.stderr
+        exit_code: $case.pnpm_exit
+      }
+    }
+
+    let out = (
+      run-workers
+        --case-dir $case.name
+        --event-name "pull_request"
+        --event $event
+        --gh-responses $gh
+        --pnpm-responses $pnpm
+    )
+
+    assert equal $out.result.exit_code $case.expected_exit $"($case.name): ($out.result.stderr)"
+    assert str contains $out.result.stderr ($case.stderr | str trim) $case.name
+    assert equal $out.outputs $case.expected_outputs $case.name
   }
-
-  let out = (
-    run-workers
-      --event-name "pull_request"
-      --event $event
-      --gh-responses $gh
-      --pnpm-responses $pnpm
-  )
-
-  assert equal $out.result.exit_code 7
-  assert str contains $out.result.stderr "Authentication error"
-  assert equal $out.outputs []
 }
 
 def "test fails cleanup when pnpm install fails" [] {
@@ -622,15 +556,8 @@ def "test fails cleanup when pnpm install fails" [] {
   assert equal $out.result.exit_code 3
   assert str contains $out.result.stderr "ERR_PNPM_OUTDATED_LOCKFILE"
   assert equal $out.calls [
-    {
-      tool: "git"
-      args: ["rev-parse" "HEAD"]
-    }
-    {
-      tool: "gh"
-      args: ["api" "repos/example/site/pulls/42"]
-      has_gh_token: true
-    }
+    (git-call)
+    (gh-call "repos/example/site/pulls/42")
     {
       tool: "nix"
       args: ["develop" "--print-build-logs"]
@@ -638,13 +565,7 @@ def "test fails cleanup when pnpm install fails" [] {
       has_gh_token: false
       has_steps_env: true
     }
-    {
-      tool: "pnpm"
-      args: ["--dir" "." "install" "--frozen-lockfile"]
-      has_gh_token: false
-      has_steps_env: false
-      has_cf_token: true
-    }
+    (pnpm-call ["--dir" "." "install" "--frozen-lockfile"])
   ]
   assert equal $out.outputs []
 }
@@ -663,15 +584,8 @@ def "test skips cleanup when pull request reopened" [] {
   assert equal $out.result.exit_code 0 $out.result.stderr
 
   assert equal $out.calls [
-    {
-      tool: "git"
-      args: ["rev-parse" "HEAD"]
-    }
-    {
-      tool: "gh"
-      args: ["api" "repos/example/site/pulls/42"]
-      has_gh_token: true
-    }
+    (git-call)
+    (gh-call "repos/example/site/pulls/42")
   ]
   assert equal $out.outputs []
 }
@@ -692,15 +606,8 @@ def "test fails without Cloudflare API token before nix develop" [] {
   assert ($out.result.exit_code != 0) "expected missing Cloudflare token to fail"
   assert str contains $out.result.stderr "Set CLOUDFLARE_API_TOKEN on the Workers step"
   assert equal $out.calls [
-    {
-      tool: "git"
-      args: ["rev-parse" "HEAD"]
-    }
-    {
-      tool: "gh"
-      args: ["api" "repos/example/site/git/ref/heads/main"]
-      has_gh_token: true
-    }
+    (git-call)
+    (gh-call "repos/example/site/git/ref/heads/main")
   ]
   assert equal $out.outputs []
 }
@@ -711,11 +618,6 @@ def "test fails when checked-out HEAD mismatches event SHA" [] {
   assert ($out.result.exit_code != 0) "expected HEAD mismatch to fail"
   let message = "Check out the event commit before running the Workers action"
   assert str contains $out.result.stderr $message
-  assert equal $out.calls [
-    {
-      tool: "git"
-      args: ["rev-parse" "HEAD"]
-    }
-  ]
+  assert equal $out.calls [(git-call)]
   assert equal $out.outputs []
 }

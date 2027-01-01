@@ -4,7 +4,7 @@
 
 use std/assert
 use std-rfc/str
-use test-runner.testlib.nu [run-script]
+use test-runner.testlib.nu [run-script-or-bin]
 
 const SCRIPT = path self "../../.github/actions/with-private-git/with-private-git.nu"
 
@@ -26,11 +26,7 @@ def run-with-private-git [
   )
 
   with-env $run_env {
-    if ($SCRIPT | path exists) {
-      run-script $SCRIPT
-    } else {
-      ^with-private-git | complete
-    }
+    run-script-or-bin $SCRIPT "with-private-git"
   }
 }
 
@@ -157,7 +153,9 @@ def "test propagates non-zero exit code from command" [] {
 def "test fails fast when token is empty" [] {
   let result = (run-with-private-git "echo should-not-run" "alpha" --token "")
 
-  assert equal $result.exit_code 1
-  assert equal $result.stderr ""
-  assert ($result.stdout | str contains "::error::")
+  assert equal $result {
+    exit_code: 1
+    stdout: "::error::private-repos requires a token. Pass CI_APP_ID and CI_APP_PRIVATE_KEY.\n"
+    stderr: ""
+  }
 }

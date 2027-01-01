@@ -3,7 +3,7 @@
 # ==================================================================================================
 
 use std/assert
-use test-runner.testlib.nu [run-script]
+use test-runner.testlib.nu [run-script-or-bin]
 
 const SCRIPT = path self "../../../scripts/niks3-pin.nu"
 const DEFAULT_SERVER_URL = "https://niks3.hakula.xyz"
@@ -73,11 +73,7 @@ def run-niks3-pin [
 
   let result = (
     with-env $run_env {
-      if ($SCRIPT | path exists) {
-        run-script $SCRIPT
-      } else {
-        ^niks3-pin | complete
-      }
+      run-script-or-bin $SCRIPT "niks3-pin"
     }
   )
   let calls = if ($log | path exists) {
