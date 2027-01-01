@@ -157,6 +157,7 @@
           niks3-pin = nuScript "niks3-pin" [
             pkgs.bash
             pkgs.coreutils
+            pkgs.niks3
           ];
           nix-update = nuScript "nix-update" [
             pkgs.gh

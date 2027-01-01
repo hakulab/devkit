@@ -69,17 +69,17 @@ When adding checks, keep these settings on the gate required by the [branch rule
 `nix.yml`, [`nix-cache.yml`][nix-cache-yml], `python.yml`, `node.yml`, and `rust.yml` inherit caller permissions without narrowing them:
 
 - Grant `contents: read` on private repositories.
-- On public repositories, add `id-token: write` for `niks3` cache pushes (when `private-repos` is unset) and for Codecov OIDC on language workflows (when `coverage` is enabled).
+- On public repositories, add `id-token: write` for default `niks3` OIDC pushes and pins (when `private-repos` is unset, and `niks3-server-url` is unset on `nix-cache.yml`) and for Codecov OIDC on language workflows (when `coverage` is enabled).
 
 #### Shared inputs
 
-| Input           | Workflows                           | Purpose                                                                                  |
-| --------------- | ----------------------------------- | ---------------------------------------------------------------------------------------- |
-| `linux-runner`  | `nix`, `python`, `node`, `rust`     | Runner label for all Linux jobs, including Nix update and MSRV (default `ubuntu-latest`) |
-| `macos`         | `nix`, `python`, `node`, `rust`     | macOS leg schedule: `never` (default), `non-pr`, or `always`                             |
-| `directory`     | `python`, `node`, Workers workflows | Project directory relative to the repository root                                        |
-| `dev-shell`     | `python`, `node`, Workers workflows | Bare flake attribute name for a dedicated toolchain shell                                |
-| `private-repos` | `nix`, `python`, `node`, `rust`     | Comma- or newline-separated private repo names under the current owner (disables niks3)  |
+| Input           | Workflows                                    | Purpose                                                                                             |
+| --------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `linux-runner`  | `nix`, `nix-cache`, `python`, `node`, `rust` | Runner label for all Linux jobs, including Nix update and MSRV (default `ubuntu-latest`)            |
+| `macos`         | `nix`, `python`, `node`, `rust`              | macOS leg schedule: `never` (default), `non-pr`, or `always`                                        |
+| `directory`     | `python`, `node`, Workers workflows          | Project directory relative to the repository root                                                   |
+| `dev-shell`     | `python`, `node`, Workers workflows          | Bare flake attribute name for a dedicated toolchain shell                                           |
+| `private-repos` | `nix`, `nix-cache`, `python`, `node`, `rust` | Comma- or newline-separated private repo names under the current owner (disables public niks3 OIDC) |
 
 - Even with `macos: never`, Linux `nix.yml` runs `nix flake check --all-systems`, so omit packages from systems their `meta.platforms` excludes.
 - With `private-repos` (or `private_repos`, `app_id`, and `app_private_key` on [`setup-nix`][setup-nix]), list every private flake input, including transitive ones in `flake.lock`, and every private Git dependency repository. `setup-nix` configures Nix flake access and exposes `private_token`, while [`with-private-git`][with-private-git] scopes read-only Git HTTP credentials to those repositories for hooks in `nix.yml`, `uv sync` in `python.yml`, `pnpm install` in `node.yml`, and `cargo fetch` in `rust.yml`, keeping credentials off disk and out of `$GITHUB_ENV`. Custom jobs can compose `setup-nix` and `with-private-git` the same way. Forward `CI_APP_ID` and `CI_APP_PRIVATE_KEY` for a GitHub App with `contents: read` on those repos (plus `contents: write` on the calling repo when `nix.yml` runs Renovate updates). See [Cache and pin store paths].
@@ -100,9 +100,21 @@ Use [`templates/self-hosted-runner`][self-hosted-runner] to run a local Linux ru
 
 ### Cache and pin store paths
 
-`setup-nix` configures `https://cache.hakula.xyz` for public reads across all Nix and language jobs. On public repositories with `id-token: write`, it pushes default-branch builds to `https://niks3.hakula.xyz` via OIDC. Non-public repositories and jobs with `private-repos` (or `private_repos` on `setup-nix`) keep read-only substitution without `niks3` OIDC or pushes, and on non-public repositories `nix-cache.yml` builds `.#default.out` on both platforms without pinning.
+`setup-nix` configures `https://cache.hakula.xyz` for public reads across all Nix and language jobs. On public repositories with `id-token: write`, it pushes default-branch builds to `https://niks3.hakula.xyz` via OIDC. Non-public repositories and jobs with `private-repos` (or `private_repos` on `setup-nix`) keep read-only substitution without `niks3` OIDC pushes.
 
-To preserve a flake output across cache garbage collection, pin it from a checkout that contains it, checking the current branch head first if builds can finish out of order. On public repositories without `private_repos`, grant `id-token: write` and pass `setup-nix` outputs to [`niks3-pin`][niks3-pin].
+[`nix-cache.yml`][nix-cache-yml] builds `.#default.out` on `x86_64-linux` and `aarch64-darwin` in mutually exclusive modes (see the workflow file for exact input and secret names).
+
+| Mode                       | Condition                                                                       | Behavior                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Default public OIDC        | `niks3-server-url` and `private-repos` unset on a public repository             | Builds, pushes, and pins to `https://niks3.hakula.xyz` via `niks3-pin` using `setup-nix` OIDC (`id-token: write`) |
+| Custom static-token server | `niks3-server-url` set (any repository visibility)                              | Builds, pushes, and pins to `niks3-server-url` via `niks3-pin` (requires `NIKS3_AUTH_TOKEN`)                      |
+| Build-only fallback        | `niks3-server-url` unset on a non-public repository or with `private-repos` set | Builds `.#default.out` on both platforms without pinning                                                          |
+
+Setting `tailscale-tags` with Tailscale OAuth secrets joins a Tailscale network ephemerally on GitHub-hosted runners, while self-hosted runners skip the step.
+
+To preserve a flake output across cache garbage collection in a custom job, pin it from a checkout that contains it, checking the current branch head first if builds can finish out of order. [`niks3-pin`][niks3-pin] bundles `niks3` on `PATH` with an optional `niks3_bin` override, defaults `server_url` to `https://niks3.hakula.xyz`, and requires exactly one of `auth_token` for a static bearer token or `auth_token_script` for an OIDC token command (see the action file for exact inputs).
+
+On public repositories without `private_repos`, grant `id-token: write` and pass `setup-nix` outputs to `niks3-pin`.
 
 ```yaml
 - name: Set up Nix

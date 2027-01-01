@@ -10,6 +10,7 @@
 dk.nuTests {
   src = ./.;
   runtimeInputs = [
-    niks3-pin
+    # Use the unwrapped script so `NU_TEST_STUBS` can shadow `niks3` on `PATH`.
+    niks3-pin.unwrapped
   ];
 }

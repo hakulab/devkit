@@ -45,6 +45,7 @@ def --wrapped main [...args: string] {
     args: $args
     flag_token_file: $flag_token_file
     env_token_file: $env_token_file
+    has_auth_token_env: ("NIKS3_AUTH_TOKEN" in $env)
     token_exists: $token_info.exists
     token_mode: $token_info.mode
     token_content: $token_info.content

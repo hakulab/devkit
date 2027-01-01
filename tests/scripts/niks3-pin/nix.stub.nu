@@ -10,6 +10,7 @@ def --wrapped main [...args: string] {
     cmd: "nix"
     args: $args
     token_files_present: $token_files
+    has_auth_token_env: ("NIKS3_AUTH_TOKEN" in $env)
   }
   $"($entry | to json --raw)\n" | save --append $env.NIKS3_PIN_TEST_LOG
 
