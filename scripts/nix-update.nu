@@ -58,6 +58,7 @@ def main [] {
 
   let packages = (split-words ($env.PACKAGES? | default ""))
   let author = (resolve-author-identity $app_slug)
+  hide-env GH_TOKEN
 
   let last_email = (^git log -1 --format=%ae | str trim)
   if $last_email == $author.email {
@@ -66,22 +67,16 @@ def main [] {
   }
 
   if ("flake.nix" | path exists) {
-    do {
-      hide-env GH_TOKEN
-      ^nix flake lock
-    }
+    ^nix flake lock
   }
 
   for pkg in $packages {
-    do {
-      hide-env GH_TOKEN
-      (
-        ^nix-update
-          --flake
-          --version=skip
-          $pkg
-      )
-    }
+    (
+      ^nix-update
+        --flake
+        --version=skip
+        $pkg
+    )
   }
 
   let diff_result = (^git diff --quiet | complete)
@@ -119,9 +114,7 @@ def main [] {
     $"x-access-token:($token)"
     | encode base64
   )
-  if ($env.GITHUB_ACTIONS? | default "") == "true" {
-    print $"::add-mask::($auth_header)"
-  }
+  print $"::add-mask::($auth_header)"
 
   with-env {
     GIT_CONFIG_COUNT: "1"

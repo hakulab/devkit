@@ -4,19 +4,9 @@
 # Tagged CI
 # ==================================================================================================
 
-def valid-pages [value: any]: nothing -> bool {
-  if ($value | describe) !~ '^(list|table)' {
-    return false
-  }
-
-  $value | all {|page|
-    (
-      ($page | describe | str starts-with "record")
-      and ("workflow_runs" in $page)
-      and (($page.workflow_runs | describe) =~ '^(list|table)')
-    )
-  }
-}
+const READ_RUNS_ERROR = (
+  "::error::Could not read the runs of .github/workflows/ci.yml, which tagged-ci waits for."
+)
 
 # Wait for a push or dispatched `ci.yml` run to pass on the tagged commit.
 def main [] {
@@ -41,22 +31,22 @@ def main [] {
       if ($api.stderr | is-not-empty) {
         print -en $api.stderr
       }
-      print "::error::Could not read the runs of .github/workflows/ci.yml, which tagged-ci waits for."
-      exit 1
-    }
-
-    let pages = (try { $api.stdout | from json })
-    if not (valid-pages $pages) {
-      print "::error::Could not read the runs of .github/workflows/ci.yml, which tagged-ci waits for."
+      print $READ_RUNS_ERROR
       exit 1
     }
 
     # Pull request runs test a merge commit, so only push and dispatched runs count.
     let runs = (
-      $pages
-      | each {|page| $page.workflow_runs }
-      | flatten
-      | where event in ["push" "workflow_dispatch"]
+      try {
+        $api.stdout
+        | from json
+        | each --keep-empty {|page| $page.workflow_runs }
+        | flatten
+        | where event in ["push" "workflow_dispatch"]
+      } catch {
+        print $READ_RUNS_ERROR
+        exit 1
+      }
     )
 
     let passed = (

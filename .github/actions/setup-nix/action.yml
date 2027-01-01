@@ -5,14 +5,13 @@ inputs:
   extra_nix_config:
     description: Additional Nix configuration lines, appended after the action's defaults
   private_repos:
-    description: >-
-      Comma- or newline-separated private repository names under the current owner (disables niks3)
+    description: Comma- or newline-separated private repository names under the current owner
     default: ''
   app_id:
-    description: GitHub App client ID for private repositories (required when private_repos is set)
+    description: GitHub App client ID for private repositories
     default: ''
   app_private_key:
-    description: GitHub App private key paired with app_id (required when private_repos is set)
+    description: GitHub App private key paired with app_id
     default: ''
 
 outputs:

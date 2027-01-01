@@ -8,48 +8,42 @@ const SCRIPT_DIR = path self "."
 const REGISTRATION_TIMEOUT = 60
 
 def cleanup-runner []: nothing -> nothing {
-  with-env {RUNNER_TOKEN: ""} {
-    (
-      ^docker compose rm
-        --stop
-        --force
-        runner
-      | complete
-      | ignore
-    )
-  }
+  (
+    ^docker compose rm
+      --stop
+      --force
+      runner
+    | complete
+    | ignore
+  )
 }
 
 def clear-registration []: nothing -> nothing {
   cleanup-runner
-  with-env {RUNNER_TOKEN: ""} {
-    (
-      ^docker compose run
-        --rm
-        --no-deps
-        --entrypoint rm
-        runner
-        -f
-        "/runner-data/.runner"
-        "/runner-data/.credentials"
-        "/runner-data/.credentials_rsaparams"
-    )
-  }
+  (
+    ^docker compose run
+      --rm
+      --no-deps
+      --entrypoint rm
+      runner
+      -f
+      "/runner-data/.runner"
+      "/runner-data/.credentials"
+      "/runner-data/.credentials_rsaparams"
+  )
 }
 
 def is-registered []: nothing -> bool {
-  with-env {RUNNER_TOKEN: ""} {
-    let out = (
-      ^docker compose run
-        --rm
-        --no-deps
-        --entrypoint sh
-        runner
-        -c 'if [ -f /runner-data/.runner ]; then echo yes; else echo no; fi'
-      | str trim
-    )
-    $out == "yes"
-  }
+  let out = (
+    ^docker compose run
+      --rm
+      --no-deps
+      --entrypoint sh
+      runner
+      -c 'if [ -f /runner-data/.runner ]; then echo yes; else echo no; fi'
+    | str trim
+  )
+  $out == "yes"
 }
 
 def mint-registration-token [repo: string]: nothing -> string {
@@ -83,15 +77,13 @@ def wait-for-registration [] {
 }
 
 def recreate-runner-without-token []: nothing -> nothing {
-  with-env {RUNNER_TOKEN: ""} {
-    (
-      ^docker compose up
-        -d
-        --force-recreate
-        --no-deps
-        runner
-    )
-  }
+  (
+    ^docker compose up
+      -d
+      --force-recreate
+      --no-deps
+      runner
+  )
 }
 
 # Register and start a Docker self-hosted GitHub Actions runner backed by a shared nix-daemon.
@@ -115,19 +107,16 @@ def main [
     REPO_URL: $"https://github.com/($repo)"
     RUNNER_NAME: $resolved_name
     RUNNER_LABELS: $resolved_labels
+    RUNNER_TOKEN: ""
   } {
-    with-env {RUNNER_TOKEN: ""} {
-      ^docker compose build runner
-    }
+    ^docker compose build runner
 
     if $re_register {
       clear-registration
     }
 
     if (is-registered) {
-      with-env {RUNNER_TOKEN: ""} {
-        ^docker compose up -d nix-daemon runner
-      }
+      ^docker compose up -d nix-daemon runner
       return
     }
 
