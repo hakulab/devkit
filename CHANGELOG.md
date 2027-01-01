@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [13.0.0] - 2027-01-01
+
+### Breaking changes
+
+- Removed `clippy` hook defaults from `dk.preCommit` and moved `cargo clippy --workspace --locked --all-targets` to run on every matrix OS in `rust.yml` without passing `-D warnings`. Remove `hooks.clippy` from `dk.preCommit` in `flake.nix`, include `clippy` in `rust-toolchain.toml`, and deny warnings in `.cargo/config.toml` (`[build] warnings = "deny"` on Cargo 1.97 or later) or in `Cargo.toml` `[lints]`. ([#242](https://github.com/hakulab/devkit/pull/242))
+
+### Added
+
+- _(ci)_ `packages.niks3-pin` now bundles `niks3`, and the `niks3-pin` action accepts optional `server_url` (defaulting to `https://niks3.hakula.xyz`), `niks3_bin`, `auth_token`, and `auth_token_script` inputs, requiring exactly one authentication method. `nix-cache.yml` adds optional `linux-runner`, `niks3-server-url`, `private-repos`, and `tailscale-tags` inputs with `CI_APP_ID`, `CI_APP_PRIVATE_KEY`, `NIKS3_AUTH_TOKEN`, `TS_OAUTH_CLIENT_ID`, and `TS_OAUTH_SECRET` secrets to support custom static-token `niks3` servers across any repository visibility and ephemeral Tailscale joins on GitHub-hosted runners. ([#240](https://github.com/hakulab/devkit/pull/240))
+- _(nu)_ Added `env-file.nu` to `dk.nuLib`, exporting `load-env-file` to parse `KEY=VALUE` files into records with outer quote stripping, comment and blank-line skipping, and validation errors for unreadable, empty, or malformed entries. ([#241](https://github.com/hakulab/devkit/pull/241))
+
+[13.0.0]: https://github.com/hakulab/devkit/compare/v12.5.0...v13.0.0
+
 ## [12.5.0] - 2026-12-30
 
 ### Added
