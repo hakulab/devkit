@@ -4,7 +4,7 @@
 # Pin niks3 Store Paths
 # ==================================================================================================
 
-const SERVER_URL = "https://niks3.hakula.xyz"
+const DEFAULT_SERVER_URL = "https://niks3.hakula.xyz"
 
 def fetch-auth-token [script: string]: nothing -> string {
   let token_output = (^sh -c $script | complete)
@@ -29,17 +29,36 @@ def fetch-auth-token [script: string]: nothing -> string {
 
 # Build, push, and pin Nix store paths in niks3.
 def main [] {
-  let niks3_bin = ($env.NIKS3_BIN? | default "")
-  if ($niks3_bin | is-empty) {
-    print -e "NIKS3_BIN must be set."
+  let server_url = (
+    $env.NIKS3_SERVER_URL?
+    | default ""
+    | str trim
+    | default --empty $DEFAULT_SERVER_URL
+  )
+
+  let niks3_bin = (
+    $env.NIKS3_BIN?
+    | default ""
+    | str trim
+    | default --empty "niks3"
+  )
+
+  let auth_token = ($env.NIKS3_AUTH_TOKEN? | default "" | str trim)
+  let auth_token_script = ($env.AUTH_TOKEN_SCRIPT? | default "" | str trim)
+
+  let has_auth_token = ($auth_token | is-not-empty)
+  let has_auth_token_script = ($auth_token_script | is-not-empty)
+  if $has_auth_token and $has_auth_token_script {
+    print -e "NIKS3_AUTH_TOKEN and AUTH_TOKEN_SCRIPT are mutually exclusive."
+    exit 1
+  }
+  if (not $has_auth_token) and (not $has_auth_token_script) {
+    print -e "Either NIKS3_AUTH_TOKEN or AUTH_TOKEN_SCRIPT must be set."
     exit 1
   }
 
-  let auth_token_script = ($env.AUTH_TOKEN_SCRIPT? | default "")
-  if ($auth_token_script | is-empty) {
-    print -e "AUTH_TOKEN_SCRIPT must be set."
-    exit 1
-  }
+  # Keep NIKS3_AUTH_TOKEN out of child environments so niks3 reads only the temporary token file.
+  hide-env -i NIKS3_AUTH_TOKEN
 
   let pins = (
     $env.PINS
@@ -63,7 +82,11 @@ def main [] {
     }
     let store_path = $paths.0
 
-    let token = (fetch-auth-token $auth_token_script)
+    let token = if $has_auth_token {
+      $auth_token
+    } else {
+      fetch-auth-token $auth_token_script
+    }
     let token_file = (mktemp -t "niks3-auth-token.XXXXXX")
     try {
       ^chmod 600 $token_file
@@ -71,12 +94,12 @@ def main [] {
 
       (
         ^$niks3_bin push
-          --server-url $SERVER_URL
+          --server-url $server_url
           --auth-token-path $token_file
           $store_path
       )
       with-env {NIKS3_AUTH_TOKEN_FILE: $token_file} {
-        ^$niks3_bin pins create --server-url $SERVER_URL $pin.name $store_path
+        ^$niks3_bin pins create --server-url $server_url $pin.name $store_path
       }
     } catch {|err|
       rm -f $token_file

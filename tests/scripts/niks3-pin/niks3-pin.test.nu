@@ -6,6 +6,11 @@ use std/assert
 use test-runner.testlib.nu [run-script]
 
 const SCRIPT = path self "../../../scripts/niks3-pin.nu"
+const DEFAULT_SERVER_URL = "https://niks3.hakula.xyz"
+
+# --------------------------------------------------------------------------------------------------
+# Helpers
+# --------------------------------------------------------------------------------------------------
 
 def auth-stub [] {
   $env.NU_TEST_STUBS | path join "auth-token"
@@ -17,40 +22,54 @@ def remaining-token-files [] {
 
 def run-niks3-pin [
   pins: record
-  --auth-token-script: string = ""
-  --auth-token: string = ""
+  --server-url: oneof<string, nothing> = null
+  --niks3-bin: oneof<string, nothing> = null
+  --static-token: oneof<string, nothing> = null
+  --auth-token-script: oneof<string, nothing> = null
+  --stub-auth-token: string = ""
   --auth-stdout: oneof<string, nothing> = null
   --auth-exit-code: string = ""
   --auth-counter-file: string = ""
-  --niks3-bin: string = ""
   --fail-push
   --multi-output
 ] {
   let log = ($env.TMPDIR | path join "calls.jsonl")
   rm -f $log
   let path = ($env.PATH | prepend $env.NU_TEST_STUBS)
-  let resolved_niks3_bin = if ($niks3_bin | is-not-empty) {
-    $niks3_bin
-  } else {
-    $env.NU_TEST_STUBS | path join "niks3"
-  }
   let base_env = {
     PATH: $path
     NIKS3_PIN_TEST_LOG: $log
     PINS: ($pins | to json)
-    AUTH_TOKEN_SCRIPT: $auth_token_script
-    NIKS3_BIN: $resolved_niks3_bin
     NIKS3_PIN_FAIL_PUSH: (if $fail_push { "1" } else { "" })
     NIKS3_PIN_MULTI_OUTPUT: (if $multi_output { "1" } else { "" })
-    NIKS3_PIN_AUTH_TOKEN: $auth_token
+    NIKS3_PIN_AUTH_TOKEN: $stub_auth_token
     NIKS3_PIN_AUTH_COUNTER_FILE: $auth_counter_file
     NIKS3_PIN_AUTH_EXIT_CODE: $auth_exit_code
   }
-  let run_env = if $auth_stdout != null {
-    $base_env | insert NIKS3_PIN_AUTH_STDOUT $auth_stdout
-  } else {
-    $base_env
-  }
+  let optional_env = (
+    {
+      NIKS3_SERVER_URL: $server_url
+      NIKS3_BIN: $niks3_bin
+      NIKS3_AUTH_TOKEN: $static_token
+      AUTH_TOKEN_SCRIPT: $auth_token_script
+      NIKS3_PIN_AUTH_STDOUT: $auth_stdout
+    }
+    | transpose key value
+    | where $it.value != null
+    | reduce --fold {} {|row, acc| $acc | insert $row.key $row.value }
+  )
+  let run_env = ($base_env | merge $optional_env)
+
+  hide-env -i ...[
+    AUTH_TOKEN_SCRIPT
+    NIKS3_AUTH_TOKEN
+    NIKS3_AUTH_TOKEN_FILE
+    NIKS3_BIN
+    NIKS3_PIN_AUTH_STDOUT
+    NIKS3_PIN_AUTH_TOKEN_PREFIX
+    NIKS3_SERVER_URL
+    NIKS3_STUB_NAME
+  ]
 
   let result = (
     with-env $run_env {
@@ -73,24 +92,22 @@ def run-niks3-pin [
   }
 }
 
-def "test pins store path and protects token lifecycle" [] {
-  let token = "secret-oidc-token-42"
-
-  let out = (
-    run-niks3-pin {app-main: ".#default"}
-      --auth-token-script (auth-stub)
-      --auth-token $token
-  )
-
+def assert-single-pin [
+  out: record
+  expected_cmds: list<string>
+  server_url: string
+  token: string
+] {
   assert equal $out.result.exit_code 0 $out.result.stderr
   assert equal $out.result.stderr ""
   assert (not ($out.result.stdout | str contains $token))
   assert (not ($out.result.stderr | str contains $token))
-  assert equal ($out.calls | get cmd) ["nix" "auth" "niks3" "niks3"]
+  assert equal ($out.calls | get cmd) $expected_cmds
 
   let nix_call = $out.calls.0
-  let push_call = $out.calls.2
-  let pin_call = $out.calls.3
+  let niks3_calls = ($out.calls | last 2)
+  let push_call = $niks3_calls.0
+  let pin_call = $niks3_calls.1
   let token_file = $push_call.flag_token_file
 
   assert equal $nix_call {
@@ -103,33 +120,74 @@ def "test pins store path and protects token lifecycle" [] {
       "--print-build-logs"
     ]
     token_files_present: []
+    has_auth_token_env: false
   }
   assert ($token_file | is-not-empty)
-  assert equal $push_call.args [
-    "push"
-    "--server-url"
-    "https://niks3.hakula.xyz"
-    "--auth-token-path"
-    $token_file
-    "/nix/store/stub-default"
-  ]
-  assert equal $push_call.token_exists true
-  assert equal $push_call.token_mode "rw-------"
-  assert equal $push_call.token_content $token
-  assert equal $pin_call.args [
-    "pins"
-    "create"
-    "--server-url"
-    "https://niks3.hakula.xyz"
-    "app-main"
-    "/nix/store/stub-default"
-  ]
-  assert equal $pin_call.env_token_file $token_file
-  assert equal $pin_call.token_exists true
-  assert equal $pin_call.token_mode "rw-------"
-  assert equal $pin_call.token_content $token
+  assert equal $push_call {
+    cmd: "niks3"
+    args: [
+      "push"
+      "--server-url"
+      $server_url
+      "--auth-token-path"
+      $token_file
+      "/nix/store/stub-default"
+    ]
+    flag_token_file: $token_file
+    env_token_file: ""
+    has_auth_token_env: false
+    token_exists: true
+    token_mode: "rw-------"
+    token_content: $token
+  }
+  assert equal $pin_call {
+    cmd: "niks3"
+    args: [
+      "pins"
+      "create"
+      "--server-url"
+      $server_url
+      "app-main"
+      "/nix/store/stub-default"
+    ]
+    flag_token_file: ""
+    env_token_file: $token_file
+    has_auth_token_env: false
+    token_exists: true
+    token_mode: "rw-------"
+    token_content: $token
+  }
   assert (not ($token_file | path exists))
   assert equal (remaining-token-files) []
+}
+
+# --------------------------------------------------------------------------------------------------
+# Pinning
+# --------------------------------------------------------------------------------------------------
+
+def "test pins store path and protects token lifecycle" [] {
+  let token = "secret-oidc-token-42"
+
+  let out = (
+    run-niks3-pin {app-main: ".#default"}
+      --auth-token-script (auth-stub)
+      --stub-auth-token $token
+  )
+
+  assert-single-pin $out ["nix" "auth" "niks3" "niks3"] $DEFAULT_SERVER_URL $token
+}
+
+def "test pins store path with static token and custom server URL" [] {
+  let token = "secret-static-token-99"
+  let server_url = "https://cache.example.test"
+
+  let out = (
+    run-niks3-pin {app-main: ".#default"}
+      --server-url $"  ($server_url)\n"
+      --static-token $"  ($token)\n"
+  )
+
+  assert-single-pin $out ["nix" "niks3" "niks3"] $server_url $token
 }
 
 def "test uses explicit niks3 bin and auth command with arguments" [] {
@@ -154,7 +212,7 @@ def "test uses explicit niks3 bin and auth command with arguments" [] {
   assert equal $push_call.args [
     "push"
     "--server-url"
-    "https://niks3.hakula.xyz"
+    $DEFAULT_SERVER_URL
     "--auth-token-path"
     $token_file
     "/nix/store/stub-default-out"
@@ -164,7 +222,7 @@ def "test uses explicit niks3 bin and auth command with arguments" [] {
     "pins"
     "create"
     "--server-url"
-    "https://niks3.hakula.xyz"
+    $DEFAULT_SERVER_URL
     "app-v1"
     "/nix/store/stub-default-out"
   ]
@@ -222,7 +280,7 @@ def "test removes token file when niks3 push fails" [] {
   let out = (
     run-niks3-pin {app-main: ".#default"}
       --auth-token-script (auth-stub)
-      --auth-token $token
+      --stub-auth-token $token
       --fail-push
   )
 
@@ -236,13 +294,58 @@ def "test removes token file when niks3 push fails" [] {
   assert equal (remaining-token-files) []
 }
 
+# --------------------------------------------------------------------------------------------------
+# Guards
+# --------------------------------------------------------------------------------------------------
+
+def "test rejects invalid auth configuration" [] {
+  let exclusive_err = "NIKS3_AUTH_TOKEN and AUTH_TOKEN_SCRIPT are mutually exclusive.\n"
+  let missing_err = "Either NIKS3_AUTH_TOKEN or AUTH_TOKEN_SCRIPT must be set.\n"
+  let cases = [
+    {
+      name: "both-token-and-script"
+      static_token: "leaked-static-token"
+      auth_token_script: (auth-stub)
+      stderr: $exclusive_err
+    }
+    {
+      name: "neither-set"
+      static_token: null
+      auth_token_script: null
+      stderr: $missing_err
+    }
+    {
+      name: "whitespace-only"
+      static_token: "  \t  "
+      auth_token_script: " \t "
+      stderr: $missing_err
+    }
+  ]
+
+  for case in $cases {
+    let out = (
+      run-niks3-pin {app-main: ".#default"}
+        --static-token $case.static_token
+        --auth-token-script $case.auth_token_script
+    )
+
+    assert equal $out.result.exit_code 1 $case.name
+    assert equal $out.result.stdout "" $case.name
+    assert equal $out.result.stderr $case.stderr $case.name
+    assert (not ($out.result.stdout | str contains "leaked")) $case.name
+    assert (not ($out.result.stderr | str contains "leaked")) $case.name
+    assert equal $out.calls [] $case.name
+    assert equal (remaining-token-files) [] $case.name
+  }
+}
+
 def "test rejects multi-output nix build before auth and niks3" [] {
   let token = "test-oidc-token"
 
   let out = (
     run-niks3-pin {app-main: ".#default"}
       --auth-token-script (auth-stub)
-      --auth-token $token
+      --stub-auth-token $token
       --multi-output
   )
 

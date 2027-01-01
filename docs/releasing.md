@@ -9,7 +9,7 @@ Follow the [release skill] to prepare and publish a release. If your repository 
 - Make sure `packages.default` builds on both [cache platforms][nix-cache-yml], `x86_64-linux` and `aarch64-darwin`. If you need other targets or release assets, [compose a workflow].
 - Use `packages.default.version` with a `v` prefix for the tag and without the prefix in the `CHANGELOG.md` heading, as in `## [1.2.3] - 2026-01-31`. If `.claude-plugin/plugin.json` declares a version, it must also match the package version. A tag containing `-` publishes as a prerelease.
 - Run `.github/workflows/ci.yml` on default-branch pushes so it checks the exact commit you will tag.
-- On public repositories, grant `id-token: write` on the calling job so `nix-cache.yml` can push and pin release packages in `niks3` using GitHub OIDC. Non-public repositories omit `id-token: write` and build `.#default.out` without pinning.
+- On public repositories using the default `niks3` cache, grant `id-token: write` on the calling job so `nix-cache.yml` can push and pin release packages using GitHub OIDC. Non-public repositories omit `id-token: write` and build `.#default.out` without pinning unless a composed workflow points `nix-cache.yml` at a custom static-token `niks3` server (see [Cache and pin store paths]).
 
 Configure `.github/workflows/tag.yml` to run on pushes of version tags and group concurrent runs by workflow and ref, as in [devkit's tag workflow]. Grant the permissions shown below to the calling job (omitting `id-token: write` on non-public repositories), since `release.yml` inherits caller permissions for `nix-cache.yml` and GitHub only lets a called workflow reduce the permissions it inherits.
 
@@ -48,7 +48,7 @@ To restore a release pin, rebuild the tagged package on the affected system, pus
 Start from the jobs in [`release.yml`][release-yml].
 
 1. Check the version before waiting for CI so a mismatch fails immediately. Grant `actions: read` for the [`tagged-ci` action][tagged-ci] and add `contents: read` if the version check checks out the repository.
-2. After CI passes, call [`nix-cache.yml`][nix-cache-yml] with `contents: read`, plus `id-token: write` on public repositories, if the package builds on both cache platforms.
+2. After CI passes, call [`nix-cache.yml`][nix-cache-yml] with `contents: read`, plus `id-token: write` for default public OIDC pinning, if the package builds on both cache platforms. Callers can also configure a custom static-token `niks3` server, a Linux runner, private flake inputs, or ephemeral Tailscale access (see [Cache and pin store paths]).
 3. Make publication depend on every required build and cache pin. In the publish job, check out the tagged commit with `persist-credentials: false`, then download the build artifacts and call [`publish-release`][publish-release] with `contents: write`. List each expected asset path on its own line relative to the repository root, since a glob can match an incomplete set of archives.
 
 ### Notify a Homebrew tap
@@ -58,6 +58,7 @@ Once every publication job succeeds, call [`homebrew.yml`][homebrew-yml] on tag 
 - Pass the formula name as `formula`, and set `tap-repository` if the tap repository is not `homebrew-tap`. The tap must have the same owner as the caller and an `update.yml` workflow on `main` that accepts `formula` and `tag`.
 - Install the GitHub App on the tap with Actions write access and pass its client ID as `RELEASE_APP_ID` and its private key as `RELEASE_APP_PRIVATE_KEY`.
 
+[Cache and pin store paths]: ci.md#cache-and-pin-store-paths
 [changelog command]: ../scripts/changelog.nu
 [CI gate for tags]: ../.github/actions/tagged-ci/tagged-ci.nu
 [compose a workflow]: #write-your-own-release-workflow

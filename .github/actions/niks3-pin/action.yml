@@ -5,12 +5,18 @@ inputs:
   pins:
     description: JSON object that maps each pin name to the flake output it pins
     required: true
+  server_url:
+    description: Base URL of the niks3 server
+    default: 'https://niks3.hakula.xyz'
   niks3_bin:
     description: Path to the niks3 binary
-    required: true
+    default: ''
+  auth_token:
+    description: Static niks3 auth token
+    default: ''
   auth_token_script:
     description: Shell command that prints the niks3 OIDC auth token JSON
-    required: true
+    default: ''
 
 runs:
   using: composite
@@ -19,7 +25,9 @@ runs:
       shell: bash
       env:
         PINS: ${{ inputs.pins }}
+        NIKS3_SERVER_URL: ${{ inputs.server_url }}
         NIKS3_BIN: ${{ inputs.niks3_bin }}
+        NIKS3_AUTH_TOKEN: ${{ inputs.auth_token }}
         AUTH_TOKEN_SCRIPT: ${{ inputs.auth_token_script }}
       run: |
         action_root=$(cd "$GITHUB_ACTION_PATH/../../.." && pwd -P)
