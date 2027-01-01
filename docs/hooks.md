@@ -18,17 +18,17 @@ nix develop -c run-hooks
 
 The baseline enables file hygiene, spelling, EditorConfig, Markdown formatting and linting, Nix checks, YAML syntax, and GitHub Actions linting. Use `hooks.<name>.enable` to turn off a default or opt into a project-specific check.
 
-| Project files             | Hooks to enable                         | Scope                                                                       |
-| ------------------------- | --------------------------------------- | --------------------------------------------------------------------------- |
-| Documentation             | `doctoc`, `lychee`                      | Maintain marked tables of contents or check links                           |
-| JavaScript and TypeScript | `eslint`, `tsc`                         | Lint selected scripts or type-check the project                             |
-| Web formats and TOML      | `prettier`, `taplo`                     | Format JS, TS, CSS, JSON, JSONC, and YAML with Prettier, or TOML with Taplo |
-| Nushell                   | `nu-check`                              | Check scripts with the project's module search paths                        |
-| Python                    | `mypy`, `ruff`, `ruff-format`           | Type-check, lint, or format                                                 |
-| Rust                      | `clippy`, `rust-conventions`, `rustfmt` | Lint, check AST conventions, or format                                      |
-| Shell                     | `shellcheck`, `shfmt`                   | Lint or format shell scripts                                                |
+| Project files             | Hooks to enable               | Scope                                                                       |
+| ------------------------- | ----------------------------- | --------------------------------------------------------------------------- |
+| Documentation             | `doctoc`, `lychee`            | Maintain marked tables of contents or check links                           |
+| JavaScript and TypeScript | `eslint`, `tsc`               | Lint selected scripts or type-check the project                             |
+| Web formats and TOML      | `prettier`, `taplo`           | Format JS, TS, CSS, JSON, JSONC, and YAML with Prettier, or TOML with Taplo |
+| Nushell                   | `nu-check`                    | Check scripts with the project's module search paths                        |
+| Python                    | `mypy`, `ruff`, `ruff-format` | Type-check, lint, or format                                                 |
+| Rust                      | `rust-conventions`, `rustfmt` | Check AST conventions or format                                             |
+| Shell                     | `shellcheck`, `shfmt`         | Lint or format shell scripts                                                |
 
-ESLint and clippy treat warnings as errors because prek hides the output of a passing hook. See the [baseline] for individual defaults and the [upstream hook definitions] for settings.
+ESLint treats warnings as errors because prek hides the output of a passing hook. See the [baseline] for individual defaults and the [upstream hook definitions] for settings.
 
 ## Configure a hook
 
@@ -121,26 +121,23 @@ To run both Ruff hooks at the version in `uv.lock`, add `ruff` to the `dev` depe
 hooks.ruff.package = dk.uvTool "ruff";
 ```
 
-### Lint and format Rust
+### Check and format Rust
 
-Point clippy and rustfmt at the repository's toolchain so the hooks use the same compiler and formatter as local development.
+Enable `rust-conventions` to run the shared [ast-grep rules] against Rust files. Suppress an intentional exception inline with `// ast-grep-ignore: <rule-id>`.
+
+Point rustfmt at the repository's `rustToolchain` from [Rust CI] so the hook uses the same formatter as local development.
 
 ```nix
-hooks = {
-  clippy.packageOverrides = {
-    cargo = rustToolchain;
-    clippy = rustToolchain;
-  };
-  rustfmt.packageOverrides = {
+hooks.rustfmt = {
+  enable = true;
+  packageOverrides = {
     cargo = rustToolchain;
     rustfmt = rustToolchain;
   };
 };
 ```
 
-Set Cargo flags in `hooks.clippy.settings` and lint levels in `Cargo.toml` `[lints]`. clippy runs with `--locked --all-targets`, so commit `Cargo.lock` or replace `settings.extraArgs`.
-
-Enable `rust-conventions` to run the shared [ast-grep rules] against Rust files. Suppress an intentional exception inline with `// ast-grep-ignore: <rule-id>`.
+Leave `hooks.clippy` disabled because Clippy runs in [Rust CI] with Cargo caching and private Git dependency support.
 
 ### Check shell files
 
@@ -205,6 +202,7 @@ The baseline excludes paths containing a `__fixtures__/`, `fixtures/`, `__snapsh
 [dprint-json]: ../dprint.json
 [editorconfig]: ../.editorconfig
 [Nix flake]: flake.md
+[Rust CI]: ci.md#rust
 [Share modules]: nushell.md#share-modules
 [shared CLI2 config]: ../.markdownlint-cli2.jsonc
 [shared config]: ../.prettierrc.json

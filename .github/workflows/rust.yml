@@ -97,11 +97,11 @@ jobs:
           command: nix develop -c cargo fetch --locked
 
       - name: Run clippy
-        if: ${{ matrix.os == 'macOS' }}
         run: |
           nix develop -c \
             cargo clippy \
               --locked \
+              --workspace \
               --all-targets \
               ${{ inputs.all_features && '--all-features' || '' }}
 
