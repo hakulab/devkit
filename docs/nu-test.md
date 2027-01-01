@@ -26,9 +26,9 @@ The [Nix check] requires at least one `.test.nu` file under `src`. It copies eac
 
 - Add any packages that provide external commands used by the tests to `runtimeInputs`.
 - If a test imports project modules by name, pass the package's [module directories] to `libDirs`, as in the [check]. When a test starts `nu` or `nu-check` directly, the child needs `NU_LIB_DIRS` as a string, as the [test][test file] shows.
-- Both `nu-test` and `dk.nuTests` automatically append `dk.nuLib` to `NU_LIB_DIRS`, making [`test-runner.testlib.nu`][test-runner-testlib] (`run-script`) and other [shared devkit modules] available without passing `libDirs`. Pre-commit checks still need `dk.nuLib` in `hooks.nu-check.settings.libDirs` when test files import shared modules.
+- Both `nu-test` and `dk.nuTests` automatically append `dk.nuLib` to `NU_LIB_DIRS`, making [`test-runner.testlib.nu`][test-runner-testlib] and other [shared devkit modules] available without passing `libDirs`. Pre-commit checks still need `dk.nuLib` in `hooks.nu-check.settings.libDirs` when test files import shared modules.
 
-To run a checked-in script in an isolated child process with `NU_LIB_DIRS` propagated automatically, import `run-script` from `test-runner.testlib.nu`.
+To run a checked-in script in an isolated child process with `NU_LIB_DIRS` propagated automatically, import `run-script` from `test-runner.testlib.nu`. Use `run-script-or-bin` to fall back to an executable when the script path is absent, such as a packaged binary on `PATH` inside `dk.nuTests`.
 
 ```nu
 use std/assert

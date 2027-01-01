@@ -81,8 +81,14 @@ When adding checks, keep these settings on the gate required by the [branch rule
 | `dev-shell`     | `python`, `node`, Workers workflows          | Bare flake attribute name for a dedicated toolchain shell                                           |
 | `private-repos` | `nix`, `nix-cache`, `python`, `node`, `rust` | Comma- or newline-separated private repo names under the current owner (disables public niks3 OIDC) |
 
-- Even with `macos: never`, Linux `nix.yml` runs `nix flake check --all-systems`, so omit packages from systems their `meta.platforms` excludes.
-- With `private-repos` (or `private_repos`, `app_id`, and `app_private_key` on [`setup-nix`][setup-nix]), list every private flake input, including transitive ones in `flake.lock`, and every private Git dependency repository. `setup-nix` configures Nix flake access and exposes `private_token`, while [`with-private-git`][with-private-git] scopes read-only Git HTTP credentials to those repositories for hooks in `nix.yml`, `uv sync` in `python.yml`, `pnpm install` in `node.yml`, and `cargo fetch` in `rust.yml`, keeping credentials off disk and out of `$GITHUB_ENV`. Custom jobs can compose `setup-nix` and `with-private-git` the same way. Forward `CI_APP_ID` and `CI_APP_PRIVATE_KEY` for a GitHub App with `contents: read` on those repos (plus `contents: write` on the calling repo when `nix.yml` runs Renovate updates). See [Cache and pin store paths].
+Even with `macos: never`, Linux `nix.yml` runs `nix flake check --all-systems`, so omit packages from systems their `meta.platforms` excludes.
+
+#### Private repositories
+
+- List every private flake input, including transitive ones in `flake.lock`, and every private Git dependency repository in `private-repos`, or pass `private_repos`, `app_id`, and `app_private_key` to [`setup-nix`][setup-nix].
+- Forward `CI_APP_ID` and `CI_APP_PRIVATE_KEY` for a GitHub App with `contents: read` on those repositories, plus `contents: write` on the calling repository when `nix.yml` runs Renovate updates.
+- `setup-nix` configures Nix flake access and exposes `private_token`, while [`with-private-git`][with-private-git] scopes read-only Git HTTP credentials to those repositories for hooks in `nix.yml`, `uv sync` in `python.yml`, `pnpm install` in `node.yml`, and `cargo fetch` in `rust.yml`, keeping credentials off disk and out of `$GITHUB_ENV`.
+- Custom jobs can compose `setup-nix` and `with-private-git` the same way. See [Cache and pin store paths] for how `private-repos` affects binary-cache pushes.
 
 #### Checkout and disk space
 
@@ -140,7 +146,7 @@ Keep builds, packaging, and native Windows checks in repository-owned jobs, runn
 
 - Use the check subject as the job ID, and set `name` to `<Subject> Check` with `(${{ matrix.os }})` for an OS matrix.
 - Keep tool flags in tool configuration so local runs match CI, leaving only `--locked` and `--frozen-lockfile` on the command line.
-- Put a check in `nix flake check` only when it runs offline, needs no build cache, and uses Nix-supplied dependencies without a maintained fixed-output hash (`dk.nuTests` meets these conditions for [Nushell tests]). Keep published packages in `checks` when Renovate maintains their hash so stale hashes fail before merge ([refresh hashes][Renovate hash refreshes]).
+- Put a check in `nix flake check` only when it runs offline, needs no build cache, and uses Nix-supplied dependencies without a maintained fixed-output hash, as `dk.nuTests` does for [Nushell tests]. Keep published packages in `checks` when Renovate [refreshes their hashes][Renovate hash refreshes] so stale hashes fail before merge.
 
 ## Refresh Nix hashes
 
@@ -253,7 +259,12 @@ codecov:
 
 Call [`workers-deploy.yml`][workers-deploy-yml] on default-branch pushes or manual dispatches with `id-token: write`, `CLOUDFLARE_API_TOKEN`, and optional `CLOUDFLARE_ACCOUNT_ID` when Wrangler's configuration omits `account_id`. Keep Worker-specific Wrangler flags in the package's `deploy` script (see the workflow file for optional inputs).
 
-For custom build or deployment policies calling the [`workers` action][workers-action] directly, check out `${{ github.sha }}`, set up Nix, install dependencies (via `install: 'true'` or a prior frozen `pnpm install`), download any commit artifact, set `CLOUDFLARE_API_TOKEN` (and `CLOUDFLARE_ACCOUNT_ID` if needed), restrict jobs to deployable branches, and use a per-Worker, per-environment `queue: max` concurrency group.
+For custom build or deployment policies calling the [`workers` action][workers-action] directly, follow these caller requirements.
+
+- Check out `${{ github.sha }}` and set up Nix.
+- Install dependencies with `install: 'true'` or a prior frozen `pnpm install`, and download any commit artifact before deploying.
+- Set `CLOUDFLARE_API_TOKEN`, plus `CLOUDFLARE_ACCOUNT_ID` if Wrangler omits `account_id`.
+- Restrict jobs to deployable branches and serialize runs with a per-Worker, per-environment `queue: max` concurrency group.
 
 ### Deploy and clean up pull request previews
 

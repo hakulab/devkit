@@ -46,7 +46,7 @@ devkit exports its shared Nushell module directory as `dk.nuLib`.
 - [`config-file.nu`][config-file]: `open-record` reads a structured file as a record and returns `{}` when the file is missing, empty, or holds another value type. `save-atomic` replaces a file atomically with optional `--mode` and `--owner` flags.
 - [`env-file.nu`][env-file]: `load-env-file` parses a literal `KEY=VALUE` env file into a record without `$VAR` expansion or inline `#` comments, ignoring blank lines and full-line `#` comments while stripping matching outer single or double quotes. Unreadable, empty, or malformed files raise an error.
 - [`pin-check`][pin-check]: pin-auditing helpers for checking local version pins against upstream GitHub releases, tags, and commits.
-- [`test-runner.testlib.nu`][test-runner-testlib]: `run-script` runs a checked-in Nushell script in an isolated child process and returns its `complete` record. Both `nu-test` and `dk.nuTests` add `dk.nuLib` to `NU_LIB_DIRS` automatically.
+- [`test-runner.testlib.nu`][test-runner-testlib]: `run-script` runs a checked-in Nushell script in an isolated child process and returns its `complete` record. `run-script-or-bin` falls back to a given executable when the script path does not exist, such as a packaged binary on `PATH` inside `dk.nuTests`. Both `nu-test` and `dk.nuTests` add `dk.nuLib` to `NU_LIB_DIRS` automatically.
 
 Pass `dk.nuLib` in `libDirs` for `dk.mkNuApplication` and `dk.writeNuApplication`, in `hooks.nu-check.settings.libDirs` for pre-commit checks, and in `NU_LIB_DIRS` in the dev shell.
 
