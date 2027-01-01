@@ -13,6 +13,12 @@ let
     default = ".";
     description = "Project directory relative to the repository root.";
   };
+
+  directoryHook = lib.mkOption {
+    type = lib.types.submodule {
+      options.settings.directory = directoryOption;
+    };
+  };
 in
 {
   hookOptions =
@@ -42,19 +48,8 @@ in
               };
             }
           )
+        // lib.genAttrs [ "eslint" "mypy" ] (_: directoryHook)
         // {
-          eslint = lib.mkOption {
-            type = lib.types.submodule {
-              options.settings.directory = directoryOption;
-            };
-          };
-
-          mypy = lib.mkOption {
-            type = lib.types.submodule {
-              options.settings.directory = directoryOption;
-            };
-          };
-
           nu-check = lib.mkOption {
             type = lib.types.submodule {
               options.settings.libDirs = lib.mkOption {
