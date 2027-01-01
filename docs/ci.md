@@ -26,7 +26,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: hakulab/devkit/.github/workflows/nix.yml@v12
+    uses: hakulab/devkit/.github/workflows/nix.yml@v13
     secrets: inherit
 
   result:
@@ -40,7 +40,7 @@ jobs:
 
     steps:
       - name: Check results
-        uses: hakulab/devkit/.github/actions/ci-result@v12
+        uses: hakulab/devkit/.github/actions/ci-result@v13
 ```
 
 When adding checks, keep these settings on the gate required by the [branch ruleset].
@@ -125,11 +125,11 @@ On public repositories without `private_repos`, grant `id-token: write` and pass
 ```yaml
 - name: Set up Nix
   id: nix
-  uses: hakulab/devkit/.github/actions/setup-nix@v12
+  uses: hakulab/devkit/.github/actions/setup-nix@v13
 
 - name: Pin critical store paths in niks3
   if: ${{ github.ref == 'refs/heads/main' && github.event.repository.visibility == 'public' }}
-  uses: hakulab/devkit/.github/actions/niks3-pin@v12
+  uses: hakulab/devkit/.github/actions/niks3-pin@v13
   with:
     pins: '{"my-tool-main-x86_64-linux": ".#default"}'
     niks3_bin: ${{ steps.nix.outputs.niks3_binary_dir }}/niks3
@@ -284,7 +284,7 @@ permissions:
 
 jobs:
   cleanup:
-    uses: hakulab/devkit/.github/workflows/workers-cleanup.yml@v12
+    uses: hakulab/devkit/.github/workflows/workers-cleanup.yml@v13
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
