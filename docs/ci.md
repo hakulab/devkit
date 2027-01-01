@@ -154,9 +154,14 @@ Call a language workflow for checks that `nix.yml` does not cover, using the [sh
 
 ### Python
 
-[`python.yml`][python-yml] runs `uv run --locked pytest`, uploading `coverage.xml` on public repositories when `coverage` is enabled. Configure the [uv interpreter], add `pytest-cov` to `dev`, and name the measured package in `source` so `--cov` covers unimported modules and excludes unrelated packages on `PYTHONPATH`.
+[`python.yml`][python-yml] runs `uv run --locked pytest` and uploads `coverage.xml` on public repositories when `coverage` is enabled.
+
+- **Setup**: Configure the [uv interpreter], add `pytest-cov` to `dev`, and set `source` in `pyproject.toml` so `--cov` covers unimported modules and excludes unrelated `PYTHONPATH` packages. Add `pythonpath = ["src"]` only for an uninstalled `src` layout.
+- **Nix**: Add `pytest-cov-stub` to `nativeCheckInputs` when `pytestCheckHook` runs tests in Nix.
+- **Builds**: For a PyPI package with no Nix build check, add a project job running `nix develop -c uv build`.
 
 ```toml
+# pyproject.toml
 [tool.coverage.run]
 source = ["<package>"]
 
@@ -167,13 +172,15 @@ strict = true
 testpaths = ["tests"]
 ```
 
-Add `pythonpath = ["src"]` only for an uninstalled `src` layout. When `pytestCheckHook` runs tests in Nix, add `pytest-cov-stub` to `nativeCheckInputs` so `--cov` flags succeed. For a PyPI package that no Nix check builds, add a job running `nix develop -c uv build`.
-
 ### Node
 
-[`node.yml`][node-yml] runs `pnpm install --frozen-lockfile` and the package's `test` script, uploading `coverage/lcov.info` on public repositories when `coverage` is enabled. For Vitest coverage, add `@vitest/coverage-v8` to `devDependencies` and enable `lcov` in `vitest.config.ts`.
+[`node.yml`][node-yml] runs `pnpm install --frozen-lockfile` and `pnpm test`, uploading `coverage/lcov.info` on public repositories when `coverage` is enabled.
+
+- **Setup**: For Vitest coverage, add `@vitest/coverage-v8` to `devDependencies` and enable `lcov` in `vitest.config.ts`.
+- **Builds**: When the package defines a `build` script, add a project job running `nix develop -c pnpm build` (plus a dry-run pack or publish step for published packages), uploading build output only when a later job consumes it.
 
 ```ts
+// vitest.config.ts
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -186,11 +193,13 @@ export default defineConfig({
 });
 ```
 
-If the repository defines a `build` script, add a job running `nix develop -c pnpm build` (plus a dry-run publish or pack step for published packages), uploading build output only when a later job consumes it.
-
 ### Rust
 
-[`rust.yml`][rust-yml] runs `cargo clippy`, Cargo tests, coverage, Linux `cargo doc` and `cargo deny check` (when `deny.toml` exists), and optional `all_features` or `msrv` checks. It leaves warning policy to repository configuration without passing `-D warnings`. Configure lint levels in `Cargo.toml` `[lints]` and deny warnings in `.cargo/config.toml` on Cargo 1.97 or later to keep the build cache valid, or in `Cargo.toml` `[lints]` on earlier toolchains. Include `clippy` and `llvm-tools-preview` in `rust-toolchain.toml`, and wire `cargo-llvm-cov`, `cargo-deny`, and `devShells.msrv` (derived from `workspace.package.rust-version`) in `flake.nix`.
+[`rust.yml`][rust-yml] runs `cargo clippy`, tests, coverage, Linux `cargo doc` and `cargo deny check` (when `deny.toml` exists), and optional `all_features` or `msrv` checks.
+
+- **Setup**: Include `clippy` and `llvm-tools-preview` in `rust-toolchain.toml`, and provide `cargo-llvm-cov`, `cargo-deny`, and `devShells.msrv` in `flake.nix`.
+- **Warnings**: `rust.yml` does not pass `-D warnings`. Set lint levels in `Cargo.toml` `[lints]`, and deny warnings in `.cargo/config.toml` on Cargo 1.97+ to keep the build cache valid, or in `Cargo.toml` `[lints]` on earlier toolchains.
+- **Coverage**: Pass `coverage: false` for workspaces with no library target, because coverage mode runs `cargo test --locked --doc` alongside `cargo llvm-cov`.
 
 ```toml
 # .cargo/config.toml
@@ -205,6 +214,7 @@ components = ["clippy", "llvm-tools-preview", "rustfmt"]
 ```
 
 ```nix
+# flake.nix
 let
   rustBin = rust-overlay.lib.mkRustBin { } pkgs;
   rustToolchain = rustBin.fromRustupToolchainFile ./rust-toolchain.toml;
@@ -226,17 +236,14 @@ in
 }
 ```
 
-Because `cargo llvm-cov` skips doc tests, coverage mode runs `cargo test --locked --doc` separately. Pass `coverage: false` for a workspace without a library target, where that command fails.
-
-When `private-repos` is set, both the main and `msrv` jobs run [`with-private-git`][with-private-git] after cache restore to pre-fetch private Cargo git dependencies via `cargo fetch --locked`, keeping Git credentials off disk and out of `$GITHUB_ENV`.
-
 ### Coverage
 
-Pass `coverage: false` and omit coverage configuration when the repository does not use Codecov. Codecov reports its own status checks, so an outage leaves `CI Result` passing. Fork pull requests upload without an OIDC token.
-
-Put path filters under `ignore` in `codecov.yml`. Because each matrix leg uploads its own report, set `after_n_builds: 2` only with `macos: always`, and omit it with `macos: non-pr`.
+- Pass `coverage: false` and omit coverage configuration when the repository does not use Codecov.
+- Codecov reports its own status checks, so an outage leaves `CI Result` passing. Fork pull requests upload without an OIDC token.
+- Put path filters under `ignore` in `codecov.yml`. Because each matrix leg uploads its own report, set `after_n_builds: 2` only with `macos: always`, and omit it with `macos: non-pr`.
 
 ```yaml
+# codecov.yml
 codecov:
   notify:
     after_n_builds: 2
