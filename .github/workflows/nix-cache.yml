@@ -12,9 +12,7 @@ on:
         type: string
         default: ''
       private-repos:
-        description: >-
-          Comma- or newline-separated private repository names under the current owner for flake
-          inputs
+        description: Comma- or newline-separated private repository names under the current owner
         type: string
         default: ''
       tailscale-tags:

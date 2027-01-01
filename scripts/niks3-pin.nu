@@ -44,23 +44,16 @@ def main [] {
   )
 
   let auth_token = ($env.NIKS3_AUTH_TOKEN? | default "" | str trim)
-
-  # Fall back to AUTH_TOKEN_SCRIPT for direct callers using the legacy variable name.
-  let auth_token_script = (
-    $env.NIKS3_AUTH_TOKEN_SCRIPT?
-    | default ""
-    | str trim
-    | default --empty ($env.AUTH_TOKEN_SCRIPT? | default "" | str trim)
-  )
+  let auth_token_script = ($env.AUTH_TOKEN_SCRIPT? | default "" | str trim)
 
   let has_auth_token = ($auth_token | is-not-empty)
   let has_auth_token_script = ($auth_token_script | is-not-empty)
   if $has_auth_token and $has_auth_token_script {
-    print -e "NIKS3_AUTH_TOKEN and NIKS3_AUTH_TOKEN_SCRIPT are mutually exclusive."
+    print -e "NIKS3_AUTH_TOKEN and AUTH_TOKEN_SCRIPT are mutually exclusive."
     exit 1
   }
   if (not $has_auth_token) and (not $has_auth_token_script) {
-    print -e "Either NIKS3_AUTH_TOKEN or NIKS3_AUTH_TOKEN_SCRIPT must be set."
+    print -e "Either NIKS3_AUTH_TOKEN or AUTH_TOKEN_SCRIPT must be set."
     exit 1
   }
 

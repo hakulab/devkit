@@ -23,10 +23,9 @@ def remaining-token-files [] {
 def run-niks3-pin [
   pins: record
   --server-url: oneof<string, nothing> = null
+  --niks3-bin: oneof<string, nothing> = null
   --static-token: oneof<string, nothing> = null
   --auth-token-script: oneof<string, nothing> = null
-  --legacy-auth-token-script: oneof<string, nothing> = null
-  --niks3-bin: oneof<string, nothing> = null
   --stub-auth-token: string = ""
   --auth-stdout: oneof<string, nothing> = null
   --auth-exit-code: string = ""
@@ -50,10 +49,9 @@ def run-niks3-pin [
   let optional_env = (
     {
       NIKS3_SERVER_URL: $server_url
-      NIKS3_AUTH_TOKEN: $static_token
-      NIKS3_AUTH_TOKEN_SCRIPT: $auth_token_script
-      AUTH_TOKEN_SCRIPT: $legacy_auth_token_script
       NIKS3_BIN: $niks3_bin
+      NIKS3_AUTH_TOKEN: $static_token
+      AUTH_TOKEN_SCRIPT: $auth_token_script
       NIKS3_PIN_AUTH_STDOUT: $auth_stdout
     }
     | transpose key value
@@ -63,7 +61,7 @@ def run-niks3-pin [
   let run_env = ($base_env | merge $optional_env)
 
   hide-env -i NIKS3_SERVER_URL NIKS3_BIN NIKS3_AUTH_TOKEN
-  hide-env -i NIKS3_AUTH_TOKEN_SCRIPT AUTH_TOKEN_SCRIPT NIKS3_AUTH_TOKEN_FILE
+  hide-env -i AUTH_TOKEN_SCRIPT NIKS3_AUTH_TOKEN_FILE
   hide-env -i NIKS3_PIN_AUTH_STDOUT NIKS3_PIN_AUTH_TOKEN_PREFIX NIKS3_STUB_NAME
 
   let result = (
@@ -185,26 +183,13 @@ def "test pins store path with static token and custom server URL" [] {
   assert-single-pin $out ["nix" "niks3" "niks3"] $server_url $token
 }
 
-def "test prefers new auth token script over legacy variable" [] {
-  let primary_token = "primary-oidc-token"
-  let legacy_token = "legacy-oidc-token"
-
-  let out = (
-    run-niks3-pin {app-main: ".#default"}
-      --auth-token-script $"env NIKS3_PIN_AUTH_TOKEN=($primary_token) (auth-stub)"
-      --legacy-auth-token-script $"env NIKS3_PIN_AUTH_TOKEN=($legacy_token) (auth-stub)"
-  )
-
-  assert-single-pin $out ["nix" "auth" "niks3" "niks3"] $DEFAULT_SERVER_URL $primary_token
-}
-
-def "test uses explicit niks3 bin and legacy auth command with arguments" [] {
+def "test uses explicit niks3 bin and auth command with arguments" [] {
   let token = "test-oidc-token-from-command"
   let custom_bin = ($env.NU_TEST_STUBS | path join "custom-niks3")
 
   let out = (
     run-niks3-pin {app-v1: ".#default.out"}
-      --legacy-auth-token-script $"env NIKS3_PIN_AUTH_TOKEN=($token) (auth-stub)"
+      --auth-token-script $"env NIKS3_PIN_AUTH_TOKEN=($token) (auth-stub)"
       --niks3-bin $custom_bin
   )
 
@@ -307,42 +292,25 @@ def "test removes token file when niks3 push fails" [] {
 # --------------------------------------------------------------------------------------------------
 
 def "test rejects invalid auth configuration" [] {
-  let exclusive_err = "NIKS3_AUTH_TOKEN and NIKS3_AUTH_TOKEN_SCRIPT are mutually exclusive.\n"
-  let missing_err = "Either NIKS3_AUTH_TOKEN or NIKS3_AUTH_TOKEN_SCRIPT must be set.\n"
+  let exclusive_err = "NIKS3_AUTH_TOKEN and AUTH_TOKEN_SCRIPT are mutually exclusive.\n"
+  let missing_err = "Either NIKS3_AUTH_TOKEN or AUTH_TOKEN_SCRIPT must be set.\n"
   let cases = [
     {
       name: "both-token-and-script"
       static_token: "leaked-static-token"
       auth_token_script: (auth-stub)
-      legacy_auth_token_script: null
-      stderr: $exclusive_err
-    }
-    {
-      name: "both-token-and-legacy-script"
-      static_token: "leaked-static-token"
-      auth_token_script: null
-      legacy_auth_token_script: (auth-stub)
       stderr: $exclusive_err
     }
     {
       name: "neither-set"
       static_token: null
       auth_token_script: null
-      legacy_auth_token_script: null
-      stderr: $missing_err
-    }
-    {
-      name: "empty-strings"
-      static_token: ""
-      auth_token_script: ""
-      legacy_auth_token_script: ""
       stderr: $missing_err
     }
     {
       name: "whitespace-only"
       static_token: "  \t  "
       auth_token_script: " \t "
-      legacy_auth_token_script: "   "
       stderr: $missing_err
     }
   ]
@@ -352,7 +320,6 @@ def "test rejects invalid auth configuration" [] {
       run-niks3-pin {app-main: ".#default"}
         --static-token $case.static_token
         --auth-token-script $case.auth_token_script
-        --legacy-auth-token-script $case.legacy_auth_token_script
     )
 
     assert equal $out.result.exit_code 1 $case.name

@@ -69,7 +69,7 @@ When adding checks, keep these settings on the gate required by the [branch rule
 `nix.yml`, [`nix-cache.yml`][nix-cache-yml], `python.yml`, `node.yml`, and `rust.yml` inherit caller permissions without narrowing them:
 
 - Grant `contents: read` on private repositories.
-- On public repositories, add `id-token: write` for default `niks3` OIDC pushes and pins (when `private-repos` is unset, and `niks3-server-url` is unset on `nix-cache.yml`) and for Codecov OIDC on language workflows (when `coverage` is enabled).
+- On public repositories, add `id-token: write` for default `niks3` OIDC pushes and pins when `private-repos` is unset (and `niks3-server-url` is also unset on `nix-cache.yml`), and for Codecov OIDC on language workflows when `coverage` is enabled.
 
 #### Shared inputs
 
@@ -112,7 +112,7 @@ Use [`templates/self-hosted-runner`][self-hosted-runner] to run a local Linux ru
 
 Setting `tailscale-tags` with Tailscale OAuth secrets joins a Tailscale network ephemerally on GitHub-hosted runners, while self-hosted runners skip the step.
 
-To preserve a flake output across cache garbage collection in a custom job, pin it from a checkout that contains it, checking the current branch head first if builds can finish out of order. [`niks3-pin`][niks3-pin] bundles `niks3` on `PATH` with an optional `niks3_bin` override, defaults `server_url` to `https://niks3.hakula.xyz`, and requires exactly one of `auth_token` for a static bearer token or `auth_token_script` for an OIDC token command (see the action file for exact inputs).
+To preserve a flake output across cache garbage collection in a custom job, pin it from a checkout that contains it, checking the current branch head first if builds can finish out of order. [`niks3-pin`][niks3-pin] bundles `niks3` on `PATH` with an optional `niks3_bin` override, defaults `server_url` to `https://niks3.hakula.xyz`, and requires exactly one of `auth_token` for a static bearer token or `auth_token_script` for an OIDC token command.
 
 On public repositories without `private_repos`, grant `id-token: write` and pass `setup-nix` outputs to `niks3-pin`.
 

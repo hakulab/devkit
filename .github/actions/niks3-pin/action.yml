@@ -28,7 +28,7 @@ runs:
         NIKS3_SERVER_URL: ${{ inputs.server_url }}
         NIKS3_BIN: ${{ inputs.niks3_bin }}
         NIKS3_AUTH_TOKEN: ${{ inputs.auth_token }}
-        NIKS3_AUTH_TOKEN_SCRIPT: ${{ inputs.auth_token_script }}
+        AUTH_TOKEN_SCRIPT: ${{ inputs.auth_token_script }}
       run: |
         action_root=$(cd "$GITHUB_ACTION_PATH/../../.." && pwd -P)
         nix run "path:$action_root#niks3-pin"
