@@ -60,9 +60,16 @@ def run-niks3-pin [
   )
   let run_env = ($base_env | merge $optional_env)
 
-  hide-env -i NIKS3_SERVER_URL NIKS3_BIN NIKS3_AUTH_TOKEN
-  hide-env -i AUTH_TOKEN_SCRIPT NIKS3_AUTH_TOKEN_FILE
-  hide-env -i NIKS3_PIN_AUTH_STDOUT NIKS3_PIN_AUTH_TOKEN_PREFIX NIKS3_STUB_NAME
+  hide-env -i ...[
+    AUTH_TOKEN_SCRIPT
+    NIKS3_AUTH_TOKEN
+    NIKS3_AUTH_TOKEN_FILE
+    NIKS3_BIN
+    NIKS3_PIN_AUTH_STDOUT
+    NIKS3_PIN_AUTH_TOKEN_PREFIX
+    NIKS3_SERVER_URL
+    NIKS3_STUB_NAME
+  ]
 
   let result = (
     with-env $run_env {
