@@ -68,6 +68,21 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
           tags: ${{ inputs.tailscale-tags }}
+          args: --accept-dns=false
+
+      - name: Restore macOS DNS
+        if: >-
+          inputs.tailscale-tags != '' &&
+          runner.environment == 'github-hosted' &&
+          runner.os == 'macOS'
+        run: |
+          # tailscale/github-action overrides macOS DNS to 100.100.100.100 even with
+          # --accept-dns=false, breaking public DNS resolution when no global nameservers are set.
+          while IFS= read -r service; do
+            [[ -z "$service" || "$service" == \** ]] && continue
+            sudo networksetup -setdnsservers "$service" Empty
+            sudo networksetup -setsearchdomains "$service" Empty
+          done < <(networksetup -listallnetworkservices | tail -n +2)
 
       - name: Set up Nix
         id: nix
