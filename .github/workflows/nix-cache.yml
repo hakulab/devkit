@@ -78,11 +78,12 @@ jobs:
         run: |
           # tailscale/github-action overrides macOS DNS to 100.100.100.100 even with
           # --accept-dns=false, breaking public DNS resolution when no global nameservers are set.
+          services=$(networksetup -listallnetworkservices | tail -n +2)
           while IFS= read -r service; do
             [[ -z "$service" || "$service" == \** ]] && continue
             sudo networksetup -setdnsservers "$service" Empty
             sudo networksetup -setsearchdomains "$service" Empty
-          done < <(networksetup -listallnetworkservices | tail -n +2)
+          done <<<"$services"
 
       - name: Set up Nix
         id: nix

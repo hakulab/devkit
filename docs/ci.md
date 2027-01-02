@@ -116,7 +116,7 @@ Use [`templates/self-hosted-runner`][self-hosted-runner] to run a local Linux ru
 | Custom static-token server | `niks3-server-url` set (any repository visibility)                              | Builds, pushes, and pins to `niks3-server-url` via `niks3-pin` (requires `NIKS3_AUTH_TOKEN`)                      |
 | Build-only fallback        | `niks3-server-url` unset on a non-public repository or with `private-repos` set | Builds `.#default.out` on both platforms without pinning                                                          |
 
-Setting `tailscale-tags` with Tailscale OAuth secrets joins a Tailscale network ephemerally on GitHub-hosted runners, while self-hosted runners skip the step.
+Setting `tailscale-tags` with Tailscale OAuth secrets joins a Tailscale network ephemerally on GitHub-hosted runners with `--accept-dns=false` (and restores DHCP DNS defaults on macOS) so public DNS resolution stays intact, while self-hosted runners skip the step. Because Tailscale DNS is disabled, `niks3-server-url` must resolve through public DNS or use a Tailscale IP, since Tailscale MagicDNS names will not resolve.
 
 To preserve a flake output across cache garbage collection in a custom job, pin it from a checkout that contains it, checking the current branch head first if builds can finish out of order. [`niks3-pin`][niks3-pin] bundles `niks3` on `PATH` with an optional `niks3_bin` override, defaults `server_url` to `https://niks3.hakula.xyz`, and requires exactly one of `auth_token` for a static bearer token or `auth_token_script` for an OIDC token command.
 
